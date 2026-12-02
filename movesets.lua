@@ -1,5 +1,7 @@
 local ACT_63_ROLLOUT = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR | ACT_FLAG_ALLOW_VERTICAL_WIND_ACTION)
 local ACT_63_SPIN_AIR = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR)
+local ACT_63_CRUSHER = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR)
+local ACT_63_CRUSHER_LAND = allocate_mario_action(ACT_GROUP_MOVING | ACT_FLAG_MOVING | ACT_FLAG_ATTACKING)
 local ACT_63_SPIN_GROUND = allocate_mario_action(ACT_GROUP_MOVING | ACT_FLAG_MOVING | ACT_FLAG_ATTACKING)
 local ACT_63_SWIM_IDLE = allocate_mario_action(ACT_GROUP_SUBMERGED | ACT_FLAG_MOVING | ACT_FLAG_WATER_OR_TEXT | ACT_FLAG_SWIMMING)
 local ACT_63_SWIM_STROKE = allocate_mario_action(ACT_GROUP_SUBMERGED | ACT_FLAG_MOVING | ACT_FLAG_WATER_OR_TEXT | ACT_FLAG_SWIMMING)
@@ -10,10 +12,13 @@ local ACT_63_CROUCH = allocate_mario_action(ACT_GROUP_STATIONARY | ACT_FLAG_MOVI
 local ACT_63_BACKFLIP = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR | ACT_FLAG_ALLOW_VERTICAL_WIND_ACTION)
 local ACT_127_GP_JUMP = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR | ACT_FLAG_ALLOW_VERTICAL_WIND_ACTION)
 
+local E_MODEL_SPIN_JUMP_EFFECT = smlua_model_util_get_id('SPIN_JUMP_EFFECT_geo')
+
 local gExtraStates = {}
 for i = 0, MAX_PLAYERS - 1 do
     gExtraStates[i] = {}
     local e = gExtraStates[i]
+    e.gfx = gVec3fZero{}
     e.gfxX = 0
     e.gfxY = 0
     e.gfxZ = 0
@@ -22,11 +27,40 @@ for i = 0, MAX_PLAYERS - 1 do
     e.fluddSoundLoop = false
     e.prevVel = 0
     e.prevLives = 0
+    e.forca = 0
+    e.timer = 0
 end
+
+local costume = charSelect.character_get_current_costume()
 
 local function convert_s16(a)
     return (a + 0x8000) % 0x10000 - 0x8000
 end
+
+---@param o Object
+local function crusher_effect_loop(o)
+    local m = gMarioStates[network_local_index_from_global(o.globalPlayerIndex)]
+
+    if m.action ~= ACT_63_CRUSHER then
+        obj_mark_for_deletion(o)
+        return
+    end
+
+    o.oPosX = get_hand_foot_pos_x(m, o.oAction) + m.vel.x
+    o.oPosY = get_hand_foot_pos_y(m, o.oAction) + m.vel.y
+    o.oPosZ = get_hand_foot_pos_z(m, o.oAction) + m.vel.z
+
+    o.oFaceAngleYaw = m.marioObj.header.gfx.angle.y + (o.oAction == 1 and 0x8000 or 0) -- Interpolation adds 0x4000.
+    
+end
+
+local function crusher_effect_init(o)
+    obj_scale(o, 0.2)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE
+    crusher_effect_loop(o)
+end
+
+id_bhvCrusherEffect = hook_behavior(nil, OBJ_LIST_UNIMPORTANT, true, crusher_effect_init, crusher_effect_loop, "bhvCrusherEffect")
 
 function evilswag_fludd_switch(node, matStackIndex)
     local asSwitchNode = cast_graph_node(node)
@@ -58,7 +92,9 @@ local waterMax = 100
 local hoverMax = 75
 
 local SOUND_FLUDD_PICKUP    = audio_sample_load("JMAR_SOUND_FLUDD_PICKUP.ogg")
+local SOUND_FLUDD_PICKUP2    = audio_sample_load("JFLUI_SOUND_FLUDD_PICKUP.ogg")
 local SOUND_FLUDD_SPRAY     = audio_stream_load("JMAR_SOUND_FLUDD_SPRAY.ogg")
+local J_MAR_SPIN     = audio_sample_load("JM_SPIN.ogg")
 
 local function pause_check()
     local m = gMarioStates[0]
@@ -232,15 +268,140 @@ local function act_63_spin_air(m)
         set_mario_action(m, ACT_63_HOVER_FALLBACK, 0)
     end
 
+    if m.actionTimer <= 0 then
+        m.particleFlags = m.particleFlags | PARTICLE_HORIZONTAL_STAR
+        m.particleFlags = m.particleFlags | PARTICLE_MIST_CIRCLE
+        e.gfx.y = 0x15000
+    end
+
     m.vel.y = m.vel.y + 0.5
     m.peakHeight = m.pos.y
     e.gfxY = e.gfxY + spin
+    if m.actionTimer % 5 == 0 then
+        for i=0, m.actionTimer do
+            play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 8 - (i/12)*1.5)
+        end
+	end
     m.marioObj.header.gfx.angle.y = e.gfxY
 
     m.actionTimer = m.actionTimer + 1
     return 0
 end
 hook_mario_action(ACT_63_SPIN_AIR, act_63_spin_air)
+
+local function act_63_crusher(m)
+
+    local e = gExtraStates[m.playerIndex]
+    local stepResult = common_air_action_step(m, ACT_DOUBLE_JUMP_LAND, MARIO_ANIM_TWIRL,
+        AIR_STEP_CHECK_LEDGE_GRAB | AIR_STEP_CHECK_HANG)
+    m.faceAngle.y = m.intendedYaw
+    if (m.input & INPUT_Z_PRESSED) ~= 0 then
+        return set_mario_action(m, ACT_GROUND_POUND, 0)
+    end
+
+    local oEffect = obj_get_first_with_behavior_id(id_bhvCrusherEffect)
+
+    -- While the loop is running, this will run through every object that exists. We're gonna check if any of these objects are owned by you. That means dave spent money on them.
+
+    local effectExists = false
+
+    while oEffect do
+        
+        if oEffect.globalPlayerIndex == network_global_index_from_local(0) then
+            effectExists = true
+            break
+        end
+
+        -- Leave last.
+        oEffect = obj_get_next_with_same_behavior_id(oEffect)
+    end
+
+    if not effectExists then
+        spawn_non_sync_object(id_bhvCrusherEffect, E_MODEL_SPIN_JUMP_EFFECT, m.pos.x, m.pos.y, m.pos.z, function(oEffect)
+            oEffect.globalPlayerIndex = network_global_index_from_local(0)
+            oEffect.oAction = 0
+        end)
+        spawn_non_sync_object(id_bhvCrusherEffect, E_MODEL_SPIN_JUMP_EFFECT, m.pos.x, m.pos.y, m.pos.z, function(oEffect)
+            oEffect.globalPlayerIndex = network_global_index_from_local(0)
+            oEffect.oAction = 1
+        end)
+    end
+
+    if (m.input & INPUT_NONZERO_ANALOG) ~= 0 then
+        mario_set_forward_vel(m, math.abs(m.forwardVel))
+    end
+
+    if m.actionTimer == 0 then
+        audio_sample_play(J_MAR_SPIN, m.pos, 0.5)
+    end
+
+    if m.actionTimer % 3 == 0 and m.actionTimer <= 13 then
+        for i=0, m.actionTimer do
+		    play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 3 + (i/12)*1.5)
+        end
+    elseif m.actionTimer % 3 == 0 and m.actionTimer > 13 and m.actionTimer <= 14 then
+        play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 5)
+    elseif m.actionTimer > 17 then
+	end
+
+    if stepResult == AIR_STEP_LANDED then
+        if should_get_stuck_in_ground(m) ~= 0 then
+            queue_rumble_data_mario(m, 5, 80)
+            play_sound(SOUND_MARIO_OOOF2, m.marioObj.header.gfx.cameraToObject)
+            m.particleFlags = m.particleFlags | PARTICLE_MIST_CIRCLE
+            set_mario_action(m, ACT_FEET_STUCK_IN_GROUND, 0)
+        else
+            play_sound(SOUND_ACTION_TERRAIN_LANDING, m.marioObj.header.gfx.cameraToObject)
+            if m.actionState == 0 then
+                set_mario_action(m, ACT_63_CRUSHER_LAND, 0)
+                m.actionState = 1
+            elseif m.actionState == 1 then
+                set_mario_action(m, ACT_FREEFALL, 0)
+            end
+        end
+    end
+    m.marioObj.header.gfx.angle.y = get_global_timer() * 0x3000
+
+    e.prevVel = m.forwardVel
+
+    m.actionTimer = m.actionTimer + 1
+    return 0
+end
+
+hook_mario_action(ACT_63_CRUSHER, act_63_crusher)
+
+local function act_63_crusher_land(m)
+    local e = gExtraStates[m.playerIndex]
+
+    if should_begin_sliding(m) ~= 0 then
+		set_mario_action(m, ACT_BEGIN_SLIDING, 0)
+	end
+
+    -- speed
+    e.prevVel = e.prevVel
+    mario_set_forward_vel(m, e.prevVel)
+
+    local stepResult = perform_ground_step(m)
+    if stepResult == GROUND_STEP_LEFT_GROUND then
+        set_mario_action(m, ACT_FREEFALL, 0)
+    end
+
+    if m.actionTimer > 1 then
+        return set_mario_action(m, ACT_FREEFALL, 0)
+    end
+
+    e.gfxY = e.gfxY + 0x3000
+    m.marioObj.header.gfx.angle.y = e.gfxY
+    if m.actionTimer % 5 == 0 then
+        m.particleFlags = m.particleFlags | PARTICLE_MIST_CIRCLE
+	end
+    
+    set_mario_animation(m, CHAR_ANIM_TWIRL)
+
+    m.actionTimer = m.actionTimer + 1
+    return 0
+end
+hook_mario_action(ACT_63_CRUSHER_LAND, act_63_crusher_land, INT_GROUND_POUND_OR_TWIRL)
 
 local function act_63_spin_ground(m)
     local e = gExtraStates[m.playerIndex]
@@ -261,14 +422,24 @@ local function act_63_spin_ground(m)
         set_mario_action(m, ACT_FREEFALL, 0)
     end
 
-    set_mario_animation(m, MARIO_ANIM_TWIRL)
-
     if m.controller.buttonDown & X_BUTTON == 0 and m.actionTimer > 15 then
         return set_mario_action(m, ACT_IDLE, 0)
     end
 
     e.gfxY = e.gfxY + 0x3000
     m.marioObj.header.gfx.angle.y = e.gfxY
+    if m.actionTimer % 5 == 0 then
+		play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 1.5)
+        m.particleFlags = m.particleFlags | PARTICLE_MIST_CIRCLE
+	end
+    
+    set_mario_animation(m, CHAR_ANIM_TWIRL)
+    smlua_anim_util_set_animation(m.marioObj, "J_TWIRLING")
+
+    if m.input & INPUT_A_PRESSED ~= 0 then
+        m.vel.y = 40
+        set_mario_action(m, ACT_63_SPIN_AIR, 0)
+    end
 
     m.actionTimer = m.actionTimer + 1
     return 0
@@ -658,6 +829,25 @@ local function mario_update(m)
         set_mario_action(m, ACT_63_SPIN_AIR, 0)
     end
 
+    if m.action == ACT_GROUND_POUND then
+        if m.actionTimer == 5 then
+            play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 4)
+        end
+    end
+
+    if m.pos.y == m.floorHeight and m.controller.buttonPressed & Y_BUTTON ~= 0 then
+        m.vel.y = m.vel.y + 40
+        set_mario_action(m, ACT_63_CRUSHER, 0)
+    end
+
+    if m.action == ACT_63_CRUSHER then
+        m.marioBodyState.handState = MARIO_HAND_FISTS
+    end
+
+    if m.action == ACT_FREEFALL_LAND or m.action == ACT_FREEFALL_LAND_STOP or m.action == ACT_SOFT_BONK or m.action == ACT_GROUND_POUND_LAND or m.action == ACT_63_CRUSHER_LAND then
+        audio_sample_stop(J_MAR_SPIN)
+    end
+
     --wing cap
     if m.action == ACT_DIVE and m.prevAction ~= ACT_GROUND_POUND and m.flags & MARIO_WING_CAP ~= 0 and m.vel.y < 0 and m.pos.y > (m.floorHeight + 100) then
         m.action = ACT_FLYING
@@ -802,6 +992,23 @@ local function mario_interact(m, o, intee)
         m.faceAngle.y = o.oFaceAngleYaw - 0x8000
         e.prevVel = -30
     end
+
+    local bounceTypes = {
+    [INTERACT_BOUNCE_TOP] = 1,
+    [INTERACT_BOUNCE_TOP2] = 1,
+    [INTERACT_KOOPA] = 1
+}
+
+    function stomp_boost(m, o, interactType, interactValue)
+        if not bounceTypes[interactType] then 
+            djui_chat_message_create("FUCK MY CHUD LIFE")
+            return 
+        end
+        if m.action == ACT_63_CRUSHER then
+            m.vel.y = m.vel.y + (m.controller.buttonDown & Y_BUTTON ~= 0 and 80 or 40)
+            set_mario_action(m, ACT_63_CRUSHER, 0)
+        end
+    end
 end
 
 local function give_fludd(id)
@@ -816,7 +1023,11 @@ local function give_fludd(id)
         else
             s.water = waterMax
         end
-        audio_sample_play(SOUND_FLUDD_PICKUP, m.pos, pause_check())
+        if costume == 1 then
+            audio_sample_play(SOUND_FLUDD_PICKUP, m.pos, pause_check())
+        else
+            audio_sample_play(SOUND_FLUDD_PICKUP2, m.pos, pause_check())
+        end
         spawn_non_sync_object(id_bhvMistCircParticleSpawner, E_MODEL_NONE, m.pos.x, m.pos.y, m.pos.z, nil)
     end
 end
@@ -848,7 +1059,7 @@ local function mario_hud()
     if s.water > 0 then
         djui_hud_set_color(255, 255, 255, 255)
         djui_hud_set_resolution(RESOLUTION_N64)
-        djui_hud_set_font(FONT_NORMAL)
+        djui_hud_set_font(FONT_RECOLOR_HUD)
 
         local WaterMeterScale = s.water/waterMax
         local HoverMeterScale = (e.pressure/hoverMax) * 6
@@ -869,7 +1080,7 @@ local function mario_hud()
         djui_hud_render_texture(waterMeter, 10, 100, 1, 1)
         local waterString = string.format("%.0f", s.water)
         local waterScale = 0.5
-        djui_hud_set_color(0, 0, 0, 255)
+        djui_hud_set_color(200, 165, 0, 255)
         djui_hud_print_text(waterString, textOffset, 159, waterScale)
         djui_hud_print_text(waterString, textOffset, 161, waterScale)
         djui_hud_print_text(waterString, textOffset + 1, 160, waterScale)
@@ -887,7 +1098,6 @@ local function fludd_sound()
         audio_stream_stop(SOUND_FLUDD_SPRAY)
     end
 end
-
 
 _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_MARIO_UPDATE, mario_update)
 _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_ON_SET_MARIO_ACTION, mario_set_action)

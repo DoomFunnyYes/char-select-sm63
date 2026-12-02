@@ -1,4 +1,4 @@
--- name: [CS] \\#ffff22\\Super \\#ff5555\\Mario \\#0055ff\\63.5
+-- name: [CS] \\#0055ff\\Jer's Universe 1: \\#ff5555\\Mario \\#ffff22\\63.5
 -- description: I seem to have misplaced one of my marios.\n\n\\#ff7777\\This Pack requires Character Select\nto use as a Library!
 
 local TEXT_MOD_NAME = "[CS] Super Mario 63.5"
@@ -11,13 +11,17 @@ end
 
 -- Models --
 local E_MODEL_J_MARIO = smlua_model_util_get_id("jers_mario_geo")
---local E_MODEL_J_LUIGI = smlua_model_util_get_id("jers_luigi_geo")
+local E_MODEL_J_LUIGI = smlua_model_util_get_id("jers_luigi_geo")
 local E_MODEL_SHINE_SPRITE = smlua_model_util_get_id("jers_shine_sprite_geo")
 
 -- Textures --
-local TEX_J_MARIO = gTextures.mario_head --get_texture_info("jmar_mario_icon")
-local TEX_J_LUIGI = gTextures.luigi_head --get_texture_info("jmar_luigi_icon")
+local TEX_J_MARIO = get_texture_info("jmar_mario_icon")
+local TEX_J_LUIGI = get_texture_info("jmar_luigi_icon")
 local TEX_SHINE_SPRITE = get_texture_info("jmar_shine_sprite")
+local TEX_FLUDD_1UP = get_texture_info("jmar_flud_1up")
+
+local TEX_J_MARIO_GRAFFITTI =     get_texture_info("char_select_graffiti_mario")
+local TEX_J_LUIGI_GRAFFITTI =    get_texture_info("jmar_luigi_grafitti")
 
 local VOICETABLE_J_MARIO_SM63 = {
     [CHAR_SOUND_YAH_WAH_HOO] = {"JM_YAH.ogg", "JM_WAH.ogg", "JM_HOO2.ogg"},
@@ -68,9 +72,69 @@ local VOICETABLE_J_MARIO_SM63 = {
     --[CHAR_SOUND_YEEHAW] = "JM_YEEHAW.ogg"
 }
 
+local VOICETABLE_J_LUIGI_SM63 = {
+    [CHAR_SOUND_YAH_WAH_HOO] = {"JL_YAH.ogg", "JL_WAH.ogg"},
+    [CHAR_SOUND_HOOHOO] = "JL_HOOHOO.ogg",
+    [CHAR_SOUND_YAHOO] = "JL_YAHOO.ogg",
+    [CHAR_SOUND_UH] = "JL_UH.ogg",
+    [CHAR_SOUND_HRMM] = "JL_HRMM.ogg",
+    [CHAR_SOUND_WAH2] = "JL_WAH2.ogg",
+    [CHAR_SOUND_WHOA] = "JL_WHOA.ogg",
+    [CHAR_SOUND_EEUH] = "JL_EEUH.ogg",
+    [CHAR_SOUND_ATTACKED] = "JL_DOH.ogg",
+    [CHAR_SOUND_OOOF] = "JL_OOOF.ogg",
+    [CHAR_SOUND_OOOF2] = "JL_OOOF.ogg",
+    [CHAR_SOUND_HERE_WE_GO] = "JL_HERE_WE_GO.ogg",
+    [CHAR_SOUND_YAWNING] = "JL_YAWNING.ogg",
+    [CHAR_SOUND_SNORING1] = "JL_SNORING1.ogg",
+    [CHAR_SOUND_SNORING2] = "JL_SNORING2.ogg",
+    [CHAR_SOUND_WAAAOOOW] = "JL_WAAAOOOW.ogg",
+    [CHAR_SOUND_HAHA] = "JL_HAHA.ogg",
+    [CHAR_SOUND_HAHA_2] = "JL_HAHA.ogg",
+    [CHAR_SOUND_UH2] = "JL_UH2.ogg",
+    [CHAR_SOUND_UH2_2] = nil,
+    [CHAR_SOUND_ON_FIRE] = "JL_ON_FIRE.ogg",
+    [CHAR_SOUND_DYING] = "JL_OHHH.ogg",
+    [CHAR_SOUND_PANTING_COLD] = "JL_PANTING.ogg",
+    [CHAR_SOUND_PANTING] = "JL_PANTING.ogg",
+    [CHAR_SOUND_COUGHING1] = "JL_COUGHING.ogg",
+    [CHAR_SOUND_COUGHING2] = "JL_COUGHING.ogg",
+    [CHAR_SOUND_COUGHING3] = "JL_COUGHING.ogg",
+    [CHAR_SOUND_PUNCH_YAH] = "JL_YAH2.ogg",
+    [CHAR_SOUND_PUNCH_HOO] = "JL_HOO.ogg",
+    [CHAR_SOUND_MAMA_MIA] = {"JL_MAMA_MIA.ogg", "JL_MAMA_MIA2.ogg"},
+    [CHAR_SOUND_GROUND_POUND_WAH] = nil,
+    [CHAR_SOUND_DROWNING] = "JL_MAMA_MIA.ogg", --"JL_DROWNING.ogg",
+    [CHAR_SOUND_PUNCH_WAH] = "JL_WAH.ogg",
+    [CHAR_SOUND_YAHOO_WAHA_YIPPEE] = "JL_YIPPEE.ogg", --{"JL_YAHOO.ogg", "JL_WAHA.ogg", "JL_YIPPEE.ogg"},
+    [CHAR_SOUND_DOH] = "JL_DOH.ogg",
+    [CHAR_SOUND_GAME_OVER] = "JL_GAME_OVER.ogg",
+    [CHAR_SOUND_HELLO] = "JL_HELLO.ogg",
+    [CHAR_SOUND_PRESS_START_TO_PLAY] = "JL_PRESS_START_TO_PLAY.ogg",
+    [CHAR_SOUND_TWIRL_BOUNCE] = "JL_TWIRL_BOUNCE.ogg",
+    [CHAR_SOUND_SNORING3] = "JL_SNORING3.ogg",
+    [CHAR_SOUND_SO_LONGA_BOWSER] = "JL_SO_LONGA_BOWSER.ogg",
+    [CHAR_SOUND_IMA_TIRED] = "JL_IMA_TIRED.ogg",
+    [CHAR_SOUND_LETS_A_GO] = "JL_LETS_A_GO.ogg",
+    [CHAR_SOUND_OKEY_DOKEY] = "JL_OKEY_DOKEY.ogg",
+    --CHAR_SOUND_MAX
+    --[CHAR_SOUND_YEEHAW] = "JL_YEEHAW.ogg"
+}
+
 local PALETTES_MARIO = {
     {
         name = "Default",
+        [PANTS]  = "001e7f",
+        [SHIRT]  = "f5140a",
+        [GLOVES] = "ffc4c5",
+        [SHOES]  = "842c07",
+        [HAIR]   = "571714",
+        [SKIN]   = "ff966a",
+        [CAP]    = "f5140a",
+        [EMBLEM] = "ff0000",
+    },
+    {
+        name = "Classic",
         [PANTS]  = "0000ff",
         [SHIRT]  = "ff0000",
         [GLOVES] = "ffffff",
@@ -162,6 +226,17 @@ local PALETTES_MARIO = {
 local PALETTES_LUIGI =  {
     {
         name = "Default",
+        [PANTS]  = "132166",
+        [SHIRT]  = "008c1b",
+        [GLOVES] = "E1FFE1",
+        [SHOES]  = "842c07",
+        [HAIR]   = "571714",
+        [SKIN]   = "ff966a",
+        [CAP]    = "008c1b",
+        [EMBLEM] = "008c1b",
+    },
+    {
+        name = "Classic",
         [PANTS]  = "0000ff",
         [SHIRT]  = "008C00",
         [GLOVES] = "ffffff",
@@ -193,6 +268,24 @@ local ANIMS_J_MARIO = {
     [CHAR_ANIM_START_GROUND_POUND]          = "JMAR_START_GP",
     [CHAR_ANIM_GROUND_POUND]                = "JMAR_GP",
 }
+local ANIMS_J_LUIGI = {
+    [_G.charSelect.CS_ANIM_MENU]            = "luigi_anim_cs_menu",
+    [CHAR_ANIM_RUNNING]                     = function(m, frame)
+    m.marioBodyState.torsoAngle.x = (m.marioBodyState.torsoAngle.x * -1)
+    m.marioBodyState.torsoAngle.z = (m.marioBodyState.torsoAngle.z * -1)
+    m.marioBodyState.torsoAngle.y = (m.marioBodyState.torsoAngle.y * -1)
+    return"JMAR_RUN"
+    end,
+    [CHAR_ANIM_SINGLE_JUMP]                 = "JLUI_SINGLE_JUMP",
+    [CHAR_ANIM_DOUBLE_JUMP_RISE]            = function(m, frame) m.marioObj.header.gfx.scale.y = (m.marioObj.header.gfx.scale.y * 1.5) return "JLUI_SINGLE_JUMP" end,
+    [CHAR_ANIM_DOUBLE_JUMP_FALL]            = function(m, frame) m.marioObj.header.gfx.scale.y = (m.marioObj.header.gfx.scale.y * 1.5) m.marioObj.header.gfx.animInfo.animAccel = 32768 * 250 return "JLUI_SINGLE_JUMP" end,
+    [CHAR_ANIM_TRIPLE_JUMP]                 = function(m, frame) m.marioObj.header.gfx.scale.y = (m.marioObj.header.gfx.scale.y * 2) return "JLUI_SINGLE_JUMP" end,
+    [CHAR_ANIM_TRIPLE_JUMP_FLY]             = function(m, frame) m.marioObj.header.gfx.scale.y = (m.marioObj.header.gfx.scale.y * 2) return "JLUI_SINGLE_JUMP" end,
+    [CHAR_ANIM_GROUND_POUND_LANDING]        = "JMAR_GP_LANDING",
+    [CHAR_ANIM_TRIPLE_JUMP_GROUND_POUND]    = "JMAR_START_GP",
+    [CHAR_ANIM_START_GROUND_POUND]          = "JMAR_START_GP",
+    [CHAR_ANIM_GROUND_POUND]                = "JMAR_GP",
+}
 local EYES_J_MARIO = {
     [_G.charSelect.CS_ANIM_MENU]            = MARIO_EYES_LOOK_RIGHT,
     [CHAR_ANIM_IDLE_HEAD_LEFT]              = MARIO_EYES_LOOK_RIGHT,
@@ -217,10 +310,6 @@ local HANDS_J_MARIO = {
     [CHAR_ANIM_TRIPLE_JUMP_GROUND_POUND]    = function(m, frame) if frame < 7 then return MARIO_HAND_OPEN end end,
     [CHAR_ANIM_START_GROUND_POUND]          = function(m, frame) if frame < 7 then return MARIO_HAND_OPEN end end,
     [CHAR_ANIM_TWIRL]                       = MARIO_HAND_OPEN,
-}
-local ANIMS_J_LUIGI = {
-    [_G.charSelect.CS_ANIM_MENU]            = "luigi_anim_cs_menu",
-    [CHAR_ANIM_SINGLE_JUMP]                 = "JLUI_SINGLE_JUMP",
 }
 
 local HEALTH_METER_MARIO = {
@@ -265,6 +354,7 @@ local HEALTH_METER_LUIGI = {
 
 if _G.charSelectExists then
     CT_J_MARIO = _G.charSelect.character_add("Mario", {"Let's the go!!!"}, "JerThePear", {r = 255, g = 000, b = 000}, E_MODEL_J_MARIO, CT_MARIO, TEX_J_MARIO)
+    CT_J_LUIGI = _G.charSelect.character_add_costume(CT_J_MARIO, "Luigi?", {"Who dis jolly green feller..."}, "JerThePear", {r = 0, g = 255, b = 000}, E_MODEL_J_LUIGI, CT_LUIGI, TEX_J_LUIGI)
 end
 
 local CSloaded = false
@@ -272,14 +362,32 @@ local function on_character_select_load()
     for i = 1, #PALETTES_MARIO do
         _G.charSelect.character_add_palette_preset(E_MODEL_J_MARIO, PALETTES_MARIO[i], PALETTES_MARIO[i].name)
 	end
+    for i = 1, #PALETTES_LUIGI do
+        _G.charSelect.character_add_palette_preset(E_MODEL_J_LUIGI, PALETTES_LUIGI[i], PALETTES_LUIGI[i].name)
+	end
     _G.charSelect.character_add_voice(              E_MODEL_J_MARIO, VOICETABLE_J_MARIO_SM63)
     _G.charSelect.character_add_animations(         E_MODEL_J_MARIO, ANIMS_J_MARIO, EYES_J_MARIO, HANDS_J_MARIO)
     _G.charSelect.character_add_health_meter(       CT_J_MARIO, HEALTH_METER_MARIO)
     _G.charSelect.character_add_celebration_star(   E_MODEL_J_MARIO, E_MODEL_SHINE_SPRITE, TEX_SHINE_SPRITE)
+    _G.charSelect.character_add_texture_replacement(CT_J_MARIO, "mushroom_1up_seg3_texture_03029628", TEX_FLUDD_1UP)
+
+    _G.charSelect.character_add_voice(              E_MODEL_J_LUIGI, VOICETABLE_J_LUIGI_SM63)
+    _G.charSelect.character_add_animations(         E_MODEL_J_LUIGI, ANIMS_J_LUIGI, EYES_J_MARIO, HANDS_J_MARIO)
+    _G.charSelect.character_add_celebration_star(   E_MODEL_J_LUIGI, E_MODEL_SHINE_SPRITE, TEX_SHINE_SPRITE)
     --_G.charSelect.character_add_caps(               E_MODEL_J_MARIO, CAP_J_MARIO)
 
     CSloaded = true
 end
+
+local function graffiti_mario()
+	local graffiti_table = {
+	TEX_J_MARIO_GRAFFITTI,
+	TEX_J_LUIGI_GRAFFITTI,
+	}
+	local costume = charSelect.character_get_current_costume()
+	charSelect.character_add_graffiti(CT_J_MARIO, graffiti_table[costume])
+end
+charSelect.hook_render_in_menu(graffiti_mario)
 
 local function on_character_sound(m, sound)
     if not CSloaded then return end
