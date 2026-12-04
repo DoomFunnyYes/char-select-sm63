@@ -22,6 +22,7 @@ for i = 0, MAX_PLAYERS - 1 do
     e.gfxX = 0
     e.gfxY = 0
     e.gfxZ = 0
+    e.gfxScale = gVec3fZero{}
     gPlayerSyncTable[i].water = 0
     e.pressure = 0
     e.fluddSoundLoop = false
@@ -435,6 +436,7 @@ local function act_63_spin_ground(m)
     
     set_mario_animation(m, CHAR_ANIM_TWIRL)
     smlua_anim_util_set_animation(m.marioObj, "J_TWIRLING")
+    e.gfx.y = e.gfx.y * 0.8
 
     if m.input & INPUT_A_PRESSED ~= 0 then
         m.vel.y = 40
@@ -708,6 +710,65 @@ local function act_127_gp_jump(m)
 end
 hook_mario_action(ACT_127_GP_JUMP, act_127_gp_jump)
 
+ACT_127_WALL_SLIDE = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR | ACT_FLAG_MOVING | ACT_FLAG_ALLOW_VERTICAL_WIND_ACTION)
+ACT_127_CUSTOM_AIR_HIT_WALL = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR)
+
+function limit_angle(a)
+    return (a + 0x8000) % 0x10000 - 0x8000
+end
+
+gMarioStateExtras = {}
+for i = 0, (MAX_PLAYERS - 1) do
+    gMarioStateExtras[i] = {}
+    local e = gMarioStateExtras[i]
+    e.rotAngle = 0
+    e.saved_pos = {}
+    e.saved_pos.x = 0
+    e.saved_pos.y = 0
+    e.saved_pos.z = 0
+    e.saved_transition_timer = 0
+end
+
+
+function act_127_wall_slide(m)
+    if (m.input & INPUT_A_PRESSED) ~= 0 then
+        m.vel.y = 52.0
+        return set_mario_action(m, ACT_WALL_KICK_AIR, 0)
+    end
+
+    if m.actionTimer <= 1 then
+        m.vel.y = 0
+    end
+
+    -- attempt to stick to the wall a bit. if it's 0, sometimes you'll get kicked off of slightly sloped walls
+    mario_set_forward_vel(m, -1.0)
+
+    m.particleFlags = m.particleFlags | PARTICLE_DUST
+
+    play_sound(SOUND_MOVING_TERRAIN_SLIDE + m.terrainSoundAddend, m.marioObj.header.gfx.cameraToObject)
+    set_mario_animation(m, MARIO_ANIM_START_WALLKICK)
+    m.marioBodyState.eyeState = MARIO_EYES_LOOK_RIGHT
+
+    if perform_air_step(m, 0) == AIR_STEP_LANDED then
+        mario_set_forward_vel(m, 0.0)
+        if check_fall_damage_or_get_stuck(m, ACT_HARD_BACKWARD_GROUND_KB) == 0 then
+            return set_mario_action(m, ACT_FREEFALL_LAND, 0)
+        end
+    end
+
+    m.vel.y = math.clamp(m.vel.y + 3, -30, 0)
+
+    if m.wall == nil and m.actionTimer > 2 then
+        mario_set_forward_vel(m, 0.0)
+        return set_mario_action(m, ACT_FREEFALL, 0)
+    end
+
+    m.actionTimer = m.actionTimer + 1
+    return 0
+end
+
+hook_mario_action(ACT_127_WALL_SLIDE, act_127_wall_slide)
+
 -- UPDATES --
 
 -- Mario
@@ -903,6 +964,187 @@ local function mario_update(m)
         m.marioObj.header.gfx.animInfo.animFrame = 7
         m.marioObj.header.gfx.animInfo.animAccel = 0
     end
+
+    local scale = 1
+    local scale2 = 1
+    local frame = 0
+
+    if (m.action == ACT_DOUBLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
+        scale = 0.75
+        scale2 = 1.5
+    end
+
+    if (m.action == ACT_TRIPLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
+        scale = 0.5
+        scale2 = 2
+    end
+
+    if m.action == ACT_63_SPIN_GROUND then
+
+        if (m.actionTimer > 3) then
+            scale = 0.9
+            scale2 = 1.05
+        elseif (m.actionTimer > 2) then
+            scale = 0.93
+            scale2 = 1.03
+        elseif (m.actionTimer > 1) then
+            scale = 0.96
+            scale2 = 1.01
+        elseif (m.actionTimer > 0) then
+            scale = 1
+            scale2 = 1
+        end
+    end
+
+    if m.action == ACT_63_SPIN_AIR then
+
+        if (m.actionTimer > 3) then
+            scale = 1
+            scale2 = 1
+        elseif (m.actionTimer > 2) then
+            scale = 0.9
+            scale2 = 1.10
+        elseif (m.actionTimer > 1) then
+            scale = 0.85
+            scale2 = 1.17
+        elseif (m.actionTimer > 0) then
+            scale = 0.8
+            scale2 = 1.25
+        end
+    end
+
+    if m.action == ACT_63_CRUSHER then
+
+        if (m.actionTimer > 8) then
+            scale = 1
+            scale2 = 1
+        elseif (m.actionTimer > 7) then
+            scale = 0.9
+            scale2 = 1.05
+        elseif (m.actionTimer > 6) then
+            scale = 0.85
+            scale2 = 1.1
+        elseif (m.actionTimer > 5) then
+            scale = 0.8
+            scale2 = 1.2
+        elseif (m.actionTimer > 4) then
+            scale = 0.75
+            scale2 = 1.25
+        elseif (m.actionTimer > 3) then
+            scale = 0.8
+            scale2 = 1.2
+        elseif (m.actionTimer > 2) then
+            scale = 0.85
+            scale2 = 1.1
+        elseif (m.actionTimer > 1) then
+            scale = 0.9
+            scale2 = 1.05
+        elseif (m.actionTimer > 0) then
+            scale = 1
+            scale2 = 1
+        end
+    end
+
+    if smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_START_GP" then
+
+        if (m.actionTimer > 3) then
+            scale = 1
+            scale2 = 1
+        elseif (m.actionTimer > 2) then
+            scale = 0.9
+            scale2 = 1.10
+        elseif (m.actionTimer > 1) then
+            scale = 0.85
+            scale2 = 1.17
+        elseif (m.actionTimer > 0) then
+            scale = 0.8
+            scale2 = 1.25
+        end
+    end
+
+    if smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_GP" then
+
+        if (m.actionTimer > 20) then
+            scale = 0.7
+            scale2 = 2
+        elseif (m.actionTimer > 17) then
+            scale = 0.8
+            scale2 = 1.5
+        elseif (m.actionTimer > 12) then
+            scale = 0.9
+            scale2 = 1.25
+        elseif (m.actionTimer > 8) then
+            scale = 1
+            scale2 = 1
+        end
+
+        
+    if (m.action == ACT_DOUBLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
+        scale = 0.75
+        scale2 = 1.5
+    end
+
+    if (m.action == ACT_TRIPLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
+        scale = 0.5
+        scale2 = 2
+    end
+
+    if (m.action == ACT_BUTT_SLIDE_STOP) and (m.prevAction == ACT_GROUND_POUND_LAND) then
+
+        if (m.actionTimer > 1) then
+            scale = 0.7
+            scale2 = 2
+        elseif (m.actionTimer > 2) then
+            scale = 0.8
+            scale2 = 1.5
+        elseif (m.actionTimer > 3) then
+            scale = 0.9
+            scale2 = 1.25
+        else
+            scale = 1
+            scale2 = 1
+        end
+
+    end
+
+        if smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_GP_LANDING" then
+            if (frame > 6 and frame < 10) or (frame > 50 and frame < 54) then
+                scale = 1.75
+                scale2 = 0.25
+            elseif (frame > 4 and frame < 12) or (frame > 48 and frame < 56) then
+                scale = 1.5
+                scale2 = 0.5
+            elseif (frame > 2 and frame < 14) or (frame > 46 and frame < 58) then
+                scale = 1.25
+                scale2 = 1.75
+            elseif (frame > 0 and frame < 16) or (frame > 44 and frame < 56) then
+                scale = 1
+                scale2 = 1
+            end
+        end
+    end
+
+    --[[if smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_GP_LANDING" then
+        if (frame > 6 and frame < 10) or (frame > 50 and frame < 54) then
+            scale = 1.75
+            scale2 = 0.25
+        elseif (frame > 4 and frame < 12) or (frame > 48 and frame < 56) then
+            scale = 1.5
+            scale2 = 0.5
+        elseif (frame > 2 and frame < 14) or (frame > 46 and frame < 58) then
+            scale = 1.25
+            scale2 = 1.75
+        elseif (frame > 0 and frame < 16) or (frame > 44 and frame < 56) then
+            scale = 1
+            scale2 = 1
+        end
+    end]]
+
+    m.marioObj.header.gfx.scale.x = scale
+    m.marioObj.header.gfx.scale.z = scale
+    m.marioObj.header.gfx.scale.y = scale2
+    frame = m.marioObj.header.gfx.animInfo.animFrame
+
 end
 
 local function mario_set_action(m)
@@ -959,6 +1201,10 @@ local function mario_before_set_action(m, act)
     -- flying fix; idk if this is necessary cuz of custom twirling
     elseif act == ACT_FLYING then
         m.marioObj.header.gfx.angle.y = m.faceAngle.y
+    end
+    if act == ACT_SOFT_BONK then
+        m.faceAngle.y = m.faceAngle.y + 0x8000
+        return ACT_127_WALL_SLIDE
     end
 end
 

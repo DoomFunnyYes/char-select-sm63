@@ -203,10 +203,10 @@ local PALETTES_MARIO = {
         name = "Clumsy In Nature",
         [PANTS]  = "ffffff",
         [SHIRT]  = "ff0000",
-        [GLOVES] = "fec179",
+        [GLOVES] = "ffa674",
         [SHOES]  = "333333",
         [HAIR]   = "730600",
-        [SKIN]   = "fec179",
+        [SKIN]   = "ffa674",
         [CAP]    = "ffffff",
         [EMBLEM] = "ff0000",
     },
@@ -314,18 +314,18 @@ local HANDS_J_MARIO = {
 
 local HEALTH_METER_MARIO = {
     label = {
-        left = get_texture_info("texture_power_meter_left_side"),
-        right = get_texture_info("texture_power_meter_right_side"),
+        left = get_texture_info("jmar_hud_health_left"),
+        right = get_texture_info("jmar_hud_health_right"),
     },
     pie = {
-        [1] = get_texture_info("texture_power_meter_one_segments"),
-        [2] = get_texture_info("texture_power_meter_two_segments"),
-        [3] = get_texture_info("texture_power_meter_three_segments"),
-        [4] = get_texture_info("texture_power_meter_four_segments"),
-        [5] = get_texture_info("texture_power_meter_five_segments"),
-        [6] = get_texture_info("texture_power_meter_six_segments"),
-        [7] = get_texture_info("texture_power_meter_seven_segments"),
-        [8] = get_texture_info("texture_power_meter_full"),
+        [1] = get_texture_info("jj-pie-1"),
+        [2] = get_texture_info("jj-pie-2"),
+        [3] = get_texture_info("jj-pie-3"),
+        [4] = get_texture_info("jj-pie-4"),
+        [5] = get_texture_info("jj-pie-5"),
+        [6] = get_texture_info("jj-pie-6"),
+        [7] = get_texture_info("jj-pie-7"),
+        [8] = get_texture_info("jj-pie-8"),
     }
 }
 local HEALTH_METER_LUIGI = {
@@ -334,14 +334,14 @@ local HEALTH_METER_LUIGI = {
         right = get_texture_info("char_select_luigi_meter_right"),
     },
     pie = {
-        [1] = get_texture_info("char_select_custom_meter_pie1"),
-        [2] = get_texture_info("char_select_custom_meter_pie2"),
-        [3] = get_texture_info("char_select_custom_meter_pie3"),
-        [4] = get_texture_info("char_select_custom_meter_pie4"),
-        [5] = get_texture_info("char_select_custom_meter_pie5"),
-        [6] = get_texture_info("char_select_custom_meter_pie6"),
-        [7] = get_texture_info("char_select_custom_meter_pie7"),
-        [8] = get_texture_info("char_select_custom_meter_pie8"),
+        [1] = get_texture_info("jj-pie-1"),
+        [2] = get_texture_info("jj-pie-2"),
+        [3] = get_texture_info("jj-pie-3"),
+        [4] = get_texture_info("jj-pie-4"),
+        [5] = get_texture_info("jj-pie-5"),
+        [6] = get_texture_info("jj-pie-6"),
+        [7] = get_texture_info("jj-pie-7"),
+        [8] = get_texture_info("jj-pie-8"),
     }
 }
 
@@ -373,10 +373,32 @@ local function on_character_select_load()
 
     _G.charSelect.character_add_voice(              E_MODEL_J_LUIGI, VOICETABLE_J_LUIGI_SM63)
     _G.charSelect.character_add_animations(         E_MODEL_J_LUIGI, ANIMS_J_LUIGI, EYES_J_MARIO, HANDS_J_MARIO)
-    _G.charSelect.character_add_celebration_star(   E_MODEL_J_LUIGI, E_MODEL_SHINE_SPRITE, TEX_SHINE_SPRITE)
+    --_G.charSelect.character_add_celebration_star(   E_MODEL_J_LUIGI, E_MODEL_SHINE_SPRITE, TEX_SHINE_SPRITE)
+
+    charSelect.character_set_category(CT_J_MARIO, "Jer's Universe")
     --_G.charSelect.character_add_caps(               E_MODEL_J_MARIO, CAP_J_MARIO)
 
     CSloaded = true
+end
+
+customCoinSound = false
+
+local function on_coin_sound(sound, pos)
+    if (sound == SOUND_GENERAL_COIN or sound == SOUND_GENERAL_COIN_WATER) and not customCoinSound then
+        return NO_SOUND
+    end
+    customCoinSound = false
+end
+
+---@param m MarioState
+local function interact(m, o, int)
+    if int == INTERACT_COIN then
+        local freqScale = 1.045
+        local l = gLakituState
+        customCoinSound = true
+
+        play_sound_with_freq_scale((l.pos.y > find_water_level(l.pos.x, l.pos.z) - 10) and SOUND_GENERAL_COIN or SOUND_GENERAL_COIN_WATER, gGlobalSoundSource, freqScale)
+    end
 end
 
 local function graffiti_mario()
@@ -404,3 +426,5 @@ end
 hook_event(HOOK_ON_MODS_LOADED, on_character_select_load)
 hook_event(HOOK_CHARACTER_SOUND, on_character_sound)
 hook_event(HOOK_MARIO_UPDATE, on_character_snore)
+hook_event(HOOK_ON_INTERACT, interact)
+hook_event(HOOK_ON_PLAY_SOUND, on_coin_sound)
