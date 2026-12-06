@@ -1,0 +1,15 @@
+extern const GeoLayout jers_hammer_geo[];
+extern Lights1 jers_hammer_f3dlite_material_lights;
+extern u8 jers_hammer_golf_rgba16_i8[];
+extern u8 jers_hammer_hammer_handle_ci8[];
+extern u8 jers_hammer_hammer_handle_pal_rgba16[];
+extern Vtx jers_hammer_Cylinder_mesh_layer_1_vtx_cull[8];
+extern Vtx jers_hammer_Cylinder_mesh_layer_1_vtx_0[86];
+extern Gfx jers_hammer_Cylinder_mesh_layer_1_tri_0[];
+extern Vtx jers_hammer_Cylinder_mesh_layer_1_vtx_1[20];
+extern Gfx jers_hammer_Cylinder_mesh_layer_1_tri_1[];
+extern Gfx mat_jers_hammer_f3dlite_material_001[];
+extern Gfx mat_revert_jers_hammer_f3dlite_material_001[];
+extern Gfx mat_jers_hammer_f3dlite_material[];
+extern Gfx mat_revert_jers_hammer_f3dlite_material[];
+extern Gfx jers_hammer_Cylinder_mesh_layer_1[];

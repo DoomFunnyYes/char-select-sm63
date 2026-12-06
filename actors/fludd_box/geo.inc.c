@@ -1,0 +1,17 @@
+const GeoLayout fludd_box_geo[] = {
+	GEO_NODE_START(),
+	GEO_OPEN_NODE(),
+		GEO_DISPLAY_LIST(LAYER_OPAQUE, fludd_box_DL_mesh_layer_1),
+	GEO_CLOSE_NODE(),
+	GEO_NODE_START(),
+	GEO_OPEN_NODE(),
+		GEO_SHADOW(1, 255, 100),
+		GEO_OPEN_NODE(),
+			GEO_SCALE(LAYER_OPAQUE, 65536),
+			GEO_OPEN_NODE(),
+				GEO_ASM(0, geo_rotate_coin),
+			GEO_CLOSE_NODE(),
+		GEO_CLOSE_NODE(),
+	GEO_CLOSE_NODE(),
+	GEO_END(),
+};

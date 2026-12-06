@@ -13,12 +13,14 @@ end
 local E_MODEL_J_MARIO = smlua_model_util_get_id("jers_mario_geo")
 local E_MODEL_J_LUIGI = smlua_model_util_get_id("jers_luigi_geo")
 local E_MODEL_SHINE_SPRITE = smlua_model_util_get_id("jers_shine_sprite_geo")
+local E_MODEL_FLUDD_BOX = smlua_model_util_get_id("fludd_box_geo")
 
 -- Textures --
 local TEX_J_MARIO = get_texture_info("jmar_mario_icon")
 local TEX_J_LUIGI = get_texture_info("jmar_luigi_icon")
 local TEX_SHINE_SPRITE = get_texture_info("jmar_shine_sprite")
 local TEX_FLUDD_1UP = get_texture_info("jmar_flud_1up")
+local TEX_OIN = get_texture_info("oin_icon")
 
 local TEX_J_MARIO_GRAFFITTI =     get_texture_info("char_select_graffiti_mario")
 local TEX_J_LUIGI_GRAFFITTI =    get_texture_info("jmar_luigi_grafitti")
@@ -267,6 +269,9 @@ local ANIMS_J_MARIO = {
     [CHAR_ANIM_TRIPLE_JUMP_GROUND_POUND]    = "JMAR_START_GP",
     [CHAR_ANIM_START_GROUND_POUND]          = "JMAR_START_GP",
     [CHAR_ANIM_GROUND_POUND]                = "JMAR_GP",
+    [CHAR_ANIM_MAX + 1001]               = function(m, frame) m.marioObj.header.gfx.pos.y = m.pos.y + 50 return "test1" end,
+    [CHAR_ANIM_MAX + 1000]                 = function(m, frame) m.marioObj.header.gfx.pos.y = m.pos.y + 50 return "test2" end,
+    [CHAR_ANIM_MAX + 1002]              = function(m, frame) m.marioObj.header.gfx.pos.y = m.pos.y + 50 return "test2" end,
 }
 local ANIMS_J_LUIGI = {
     [_G.charSelect.CS_ANIM_MENU]            = "luigi_anim_cs_menu",
@@ -274,13 +279,13 @@ local ANIMS_J_LUIGI = {
     m.marioBodyState.torsoAngle.x = (m.marioBodyState.torsoAngle.x * -1)
     m.marioBodyState.torsoAngle.z = (m.marioBodyState.torsoAngle.z * -1)
     m.marioBodyState.torsoAngle.y = (m.marioBodyState.torsoAngle.y * -1)
-    return"JMAR_RUN"
+    return"JLUI_RUN"
     end,
     [CHAR_ANIM_SINGLE_JUMP]                 = "JLUI_SINGLE_JUMP",
-    [CHAR_ANIM_DOUBLE_JUMP_RISE]            = function(m, frame) m.marioObj.header.gfx.scale.y = (m.marioObj.header.gfx.scale.y * 1.5) return "JLUI_SINGLE_JUMP" end,
-    [CHAR_ANIM_DOUBLE_JUMP_FALL]            = function(m, frame) m.marioObj.header.gfx.scale.y = (m.marioObj.header.gfx.scale.y * 1.5) m.marioObj.header.gfx.animInfo.animAccel = 32768 * 250 return "JLUI_SINGLE_JUMP" end,
-    [CHAR_ANIM_TRIPLE_JUMP]                 = function(m, frame) m.marioObj.header.gfx.scale.y = (m.marioObj.header.gfx.scale.y * 2) return "JLUI_SINGLE_JUMP" end,
-    [CHAR_ANIM_TRIPLE_JUMP_FLY]             = function(m, frame) m.marioObj.header.gfx.scale.y = (m.marioObj.header.gfx.scale.y * 2) return "JLUI_SINGLE_JUMP" end,
+    [CHAR_ANIM_DOUBLE_JUMP_RISE]            = "JLUI_SINGLE_JUMP",
+    [CHAR_ANIM_DOUBLE_JUMP_FALL]            = function(m, frame) m.marioObj.header.gfx.animInfo.animAccel = 32768 * 250 return "JLUI_SINGLE_JUMP" end,
+    [CHAR_ANIM_TRIPLE_JUMP]                 = "JLUI_SINGLE_JUMP",
+    [CHAR_ANIM_TRIPLE_JUMP_FLY]             = "JLUI_SINGLE_JUMP",
     [CHAR_ANIM_GROUND_POUND_LANDING]        = "JMAR_GP_LANDING",
     [CHAR_ANIM_TRIPLE_JUMP_GROUND_POUND]    = "JMAR_START_GP",
     [CHAR_ANIM_START_GROUND_POUND]          = "JMAR_START_GP",
@@ -368,13 +373,12 @@ local function on_character_select_load()
     _G.charSelect.character_add_voice(              E_MODEL_J_MARIO, VOICETABLE_J_MARIO_SM63)
     _G.charSelect.character_add_animations(         E_MODEL_J_MARIO, ANIMS_J_MARIO, EYES_J_MARIO, HANDS_J_MARIO)
     _G.charSelect.character_add_health_meter(       CT_J_MARIO, HEALTH_METER_MARIO)
-    _G.charSelect.character_add_celebration_star(   E_MODEL_J_MARIO, E_MODEL_SHINE_SPRITE, TEX_SHINE_SPRITE)
-    _G.charSelect.character_add_texture_replacement(CT_J_MARIO, "mushroom_1up_seg3_texture_03029628", TEX_FLUDD_1UP)
-
+    --_G.charSelect.character_add_celebration_star(   E_MODEL_J_MARIO, E_MODEL_SHINE_SPRITE, TEX_SHINE_SPRITE)
+    --_G.charSelect.character_add_texture_replacement(CT_J_MARIO, "mushroom_1up_seg3_texture_03029628", TEX_FLUDD_1UP)
+    _G.charSelect.character_add_texture_replacement(CT_J_MARIO, "texture_hud_char_coin", TEX_OIN)
     _G.charSelect.character_add_voice(              E_MODEL_J_LUIGI, VOICETABLE_J_LUIGI_SM63)
     _G.charSelect.character_add_animations(         E_MODEL_J_LUIGI, ANIMS_J_LUIGI, EYES_J_MARIO, HANDS_J_MARIO)
     --_G.charSelect.character_add_celebration_star(   E_MODEL_J_LUIGI, E_MODEL_SHINE_SPRITE, TEX_SHINE_SPRITE)
-
     charSelect.character_set_category(CT_J_MARIO, "Jer's Universe")
     --_G.charSelect.character_add_caps(               E_MODEL_J_MARIO, CAP_J_MARIO)
 
@@ -388,6 +392,37 @@ local function on_coin_sound(sound, pos)
         return NO_SOUND
     end
     customCoinSound = false
+end
+
+local function oneUpModel(o)
+	local model = obj_get_model_id_extended(o) or E_MODEL_NONE
+    if o.oBehParams2ndByte ~= CAMERA_LAKITU_BP_FOLLOW_CAMERA then
+        if o.oAction == 0 then
+            cur_obj_hide()
+        else
+            cur_obj_unhide()
+        end
+    end
+	if _G.charSelect.character_get_current_number() == CT_J_MARIO and model ~= E_MODEL_NONE then
+		obj_set_model_extended(o, E_MODEL_FLUDD_BOX)
+	else
+		obj_set_model_extended(o, E_MODEL_1UP)
+	end
+end
+
+local function oneUpRemoveOneUp(o)
+	if _G.charSelect.character_get_current_number() == CT_J_MARIO then
+        o.header.gfx.node.flags = o.header.gfx.node.flags & ~GRAPH_RENDER_BILLBOARD
+    else
+        obj_set_billboard(o)
+	end
+    _G.charSelect.character_add_model_replacement(CT_J_MARIO, id_bhv1Up, E_MODEL_FLUDD_BOX)
+    _G.charSelect.character_add_model_replacement(CT_J_MARIO, id_bhv1upWalking, E_MODEL_FLUDD_BOX)
+    _G.charSelect.character_add_model_replacement(CT_J_MARIO, id_bhv1upSliding, E_MODEL_FLUDD_BOX)
+    _G.charSelect.character_add_model_replacement(CT_J_MARIO, id_bhv1upRunningAway, E_MODEL_FLUDD_BOX)
+    _G.charSelect.character_add_model_replacement(CT_J_MARIO, id_bhv1upJumpOnApproach, E_MODEL_FLUDD_BOX)
+    _G.charSelect.character_add_model_replacement(CT_J_MARIO, id_bhvHidden1up, E_MODEL_FLUDD_BOX)
+    _G.charSelect.character_add_model_replacement(CT_J_MARIO, id_bhvHidden1upInPoleSpawner, E_MODEL_FLUDD_BOX)
 end
 
 ---@param m MarioState
@@ -422,6 +457,21 @@ local function on_character_snore(m)
     if _G.charSelect.character_get_voice(m) == VOICETABLE_J_MARIO_SM63 then return _G.charSelect.voice.snore(m) end
     --if _G.charSelect.character_get_voice(m) == VOICETABLE_J_LUIGI_SM63 then return _G.charSelect.voice.snore(m) end
 end
+
+hook_behavior(id_bhv1Up, OBJ_LIST_LEVEL, false, nil, oneUpModel, "id_bhvFluddBox")
+hook_behavior(id_bhv1Up, OBJ_LIST_LEVEL, false, nil, oneUpRemoveOneUp, "id_bhvFluddBox")
+hook_behavior(id_bhv1upWalking, OBJ_LIST_LEVEL, false, nil, oneUpModel, "id_bhvFluddBox")
+hook_behavior(id_bhv1upWalking, OBJ_LIST_LEVEL, false, nil, oneUpRemoveOneUp, "id_bhvFluddBox")
+hook_behavior(id_bhv1upSliding, OBJ_LIST_LEVEL, false, nil, oneUpModel, "id_bhvFluddBox")
+hook_behavior(id_bhv1upSliding, OBJ_LIST_LEVEL, false, nil, oneUpRemoveOneUp, "id_bhvFluddBox")
+hook_behavior(id_bhv1upRunningAway, OBJ_LIST_LEVEL, false, nil, oneUpModel, "id_bhvFluddBox")
+hook_behavior(id_bhv1upRunningAway, OBJ_LIST_LEVEL, false, nil, oneUpRemoveOneUp, "id_bhvFluddBox")
+hook_behavior(id_bhv1upJumpOnApproach, OBJ_LIST_LEVEL, false, nil, oneUpModel, "id_bhvFluddBox")
+hook_behavior(id_bhv1upJumpOnApproach, OBJ_LIST_LEVEL, false, nil, oneUpRemoveOneUp, "id_bhvFluddBox")
+hook_behavior(id_bhvHidden1up, OBJ_LIST_LEVEL, false, nil, oneUpModel, "id_bhvFluddBox")
+hook_behavior(id_bhvHidden1up, OBJ_LIST_LEVEL, false, nil, oneUpRemoveOneUp, "id_bhvFluddBox")
+hook_behavior(id_bhvHidden1upInPoleSpawner, OBJ_LIST_LEVEL, false, nil, oneUpModel, "id_bhvFluddBox")
+hook_behavior(id_bhvHidden1upInPoleSpawner, OBJ_LIST_LEVEL, false, nil, oneUpRemoveOneUp, "id_bhvFluddBox")
 
 hook_event(HOOK_ON_MODS_LOADED, on_character_select_load)
 hook_event(HOOK_CHARACTER_SOUND, on_character_sound)
