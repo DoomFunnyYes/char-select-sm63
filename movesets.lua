@@ -8,13 +8,14 @@ local ACT_63_SWIM_STROKE = allocate_mario_action(ACT_GROUP_SUBMERGED | ACT_FLAG_
 local ACT_63_HOVER_FALLBACK = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR | ACT_FLAG_ALLOW_VERTICAL_WIND_ACTION)
 local ACT_63_START_CROUCH = allocate_mario_action(ACT_GROUP_MOVING | ACT_FLAG_MOVING | ACT_FLAG_ATTACKING | ACT_FLAG_SHORT_HITBOX)
 local ACT_63_EXIT_CROUCH = allocate_mario_action(ACT_GROUP_MOVING | ACT_FLAG_MOVING)
+local ACT_63_EXIT_CROUCH_LUIGI = allocate_mario_action(ACT_GROUP_MOVING | ACT_FLAG_MOVING)
 local ACT_63_CROUCH = allocate_mario_action(ACT_GROUP_STATIONARY | ACT_FLAG_MOVING)
 local ACT_63_BACKFLIP = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR | ACT_FLAG_ALLOW_VERTICAL_WIND_ACTION)
 local ACT_127_GP_JUMP = allocate_mario_action(ACT_GROUP_AIRBORNE | ACT_FLAG_AIR | ACT_FLAG_ALLOW_VERTICAL_WIND_ACTION)
 
 local E_MODEL_SPIN_JUMP_EFFECT = smlua_model_util_get_id('SPIN_JUMP_EFFECT_geo')
 
-local gExtraStates = {}
+gExtraStates = {}
 for i = 0, MAX_PLAYERS - 1 do
     gExtraStates[i] = {}
     local e = gExtraStates[i]
@@ -22,7 +23,7 @@ for i = 0, MAX_PLAYERS - 1 do
     e.gfxX = 0
     e.gfxY = 0
     e.gfxZ = 0
-    e.gfxScale = gVec3fZero{}
+    e.gfxScale = {x=1,y=1,z=1}
     gPlayerSyncTable[i].water = 0
     e.pressure = 0
     e.fluddSoundLoop = false
@@ -30,6 +31,9 @@ for i = 0, MAX_PLAYERS - 1 do
     e.prevLives = 0
     e.forca = 0
     e.timer = 0
+    e.brake = 0
+    e.luigiMega = 0
+    e.luigiShroomTimer = 0
 end
 
 local costume = charSelect.character_get_current_costume()
@@ -586,7 +590,7 @@ local function act_63_start_crouch(m)
     if m.controller.buttonDown & L_TRIG ~= 0 and s.water > 0 and m.forwardVel < 60 then
         e.prevVel = e.prevVel + 4
     else
-        e.prevVel = e.prevVel * 0.95
+        e.prevVel = e.prevVel * 0.875
     end
     mario_set_forward_vel(m, e.prevVel)
     if m.forwardVel > 10 then
@@ -631,7 +635,11 @@ local function act_63_start_crouch(m)
         return set_mario_action(m, ACT_SLIDE_KICK, 0)
     elseif m.actionTimer > 4 then
         if m.input & INPUT_Z_DOWN == 0 and m.forwardVel == 0 then
-            return set_mario_action(m, ACT_63_EXIT_CROUCH, 0)
+            if _G.charSelect.character_get_current_number() == CT_J_MARIO then
+                return set_mario_action(m, ACT_63_EXIT_CROUCH, 0)
+            elseif _G.charSelect.character_get_current_number() == CT_J_LUIGI then
+                return set_mario_action(m, ACT_63_EXIT_CROUCH_LUIGI, 0)
+            end
         elseif m.actionTimer > 15 then
             if m.forwardVel == 0 then
                 set_mario_action(m, ACT_63_CROUCH, 0)
@@ -659,7 +667,11 @@ local function act_63_crouch(m)
     local stepResult = perform_ground_step(m)
 
     if m.input & INPUT_Z_DOWN == 0 then
-        return set_mario_action(m, ACT_63_EXIT_CROUCH, 0)
+        if _G.charSelect.character_get_current_number() == CT_J_MARIO then
+            return set_mario_action(m, ACT_63_EXIT_CROUCH, 0)
+        elseif _G.charSelect.character_get_current_number() == CT_J_LUIGI then
+            return set_mario_action(m, ACT_63_EXIT_CROUCH_LUIGI, 0)
+        end
     elseif m.input & INPUT_A_PRESSED ~= 0 then
         return set_mario_action(m, ACT_63_BACKFLIP, 0)
     elseif m.controller.buttonDown & L_TRIG ~= 0 and s.water > 0 then
@@ -683,6 +695,20 @@ local function act_63_exit_crouch(m)
     return 0
 end
 hook_mario_action(ACT_63_EXIT_CROUCH, act_63_exit_crouch)
+
+local function act_63_exit_crouch_luigi(m)
+    set_mario_anim_with_accel(m, 143, 0x35000)
+
+    local stepResult = perform_ground_step(m)
+
+    if m.actionTimer > 10 then
+        return set_mario_action(m, ACT_IDLE, 0)
+    end
+
+    m.actionTimer = m.actionTimer + 1
+    return 0
+end
+hook_mario_action(ACT_63_EXIT_CROUCH_LUIGI, act_63_exit_crouch_luigi)
 
 local function act_63_backflip(m)
     local e = gExtraStates[m.playerIndex]
@@ -718,7 +744,11 @@ local function act_127_gp_jump(m)
 
     if m.actionTimer == 0 then
         play_character_sound(m, CHAR_SOUND_YAHOO)
-        m.vel.y = 60
+        if _G.charSelect.character_get_current_number() == CT_J_MARIO then
+            m.vel.y = 60
+        else
+            m.vel.y = 80
+        end
         if m.actionArg == 0 then
             e.gfxY = 0x15000
         else
@@ -804,6 +834,119 @@ end
 
 hook_mario_action(ACT_127_WALL_SLIDE, act_127_wall_slide)
 
+ACT_LUIGI_BRAKING = allocate_mario_action(ACT_GROUP_MOVING | ACT_FLAG_MOVING | ACT_FLAG_ALLOW_VERTICAL_WIND_ACTION)
+
+local function act_luigi_braking(m)
+    if (m == nil) then return false end
+    if (m.input & INPUT_FIRST_PERSON ~= true and (m.input & (INPUT_NONZERO_ANALOG | INPUT_A_PRESSED | INPUT_OFF_FLOOR | INPUT_ABOVE_SLIDE))) ~= 0 then
+        return check_common_action_exits(m)
+    end
+
+    if (apply_slope_decel(m, 0.45)) ~= 0 then
+        set_mario_action(m, ACT_LUIGI_BRAKING_STOP, 0)
+    end
+
+    if (m.input & INPUT_B_PRESSED) ~= 0 then
+        return set_mario_action(m, ACT_MOVE_PUNCHING, 0)
+    end
+
+    local stepResult = perform_ground_step(m)
+    if stepResult == GROUND_STEP_LEFT_GROUND then
+        set_mario_action(m, ACT_FREEFALL, 0)
+    elseif stepResult == GROUND_STEP_NONE then
+        set_mario_particle_flags(m, PARTICLE_DUST, false)
+    elseif stepResult == GROUND_STEP_HIT_WALL then
+        slide_bonk(m, ACT_BACKWARD_GROUND_KB, ACT_BRAKING_STOP)
+    end
+
+    play_sound(SOUND_MOVING_TERRAIN_SLIDE + m.terrainSoundAddend, m.marioObj.header.gfx.cameraToObject)
+    adjust_sound_for_speed(m)
+    set_character_anim_with_accel(m, 20, 2 * 0x16000)
+    return false
+end
+
+hook_mario_action(ACT_LUIGI_BRAKING, act_luigi_braking)
+
+ACT_LUIGI_BRAKING_STOP = allocate_mario_action(ACT_GROUP_STATIONARY | ACT_FLAG_STATIONARY | ACT_FLAG_ALLOW_VERTICAL_WIND_ACTION)
+
+function act_luigi_braking_stop(m) 
+    if (m == nil) then return 0 end
+    if (m.input & INPUT_UNKNOWN_10) ~= 0 then
+        return set_mario_action(m, ACT_SHOCKWAVE_BOUNCE, 0)
+    end
+
+    if (m.input & INPUT_OFF_FLOOR) ~= 0 then
+        return set_mario_action(m, ACT_FREEFALL, 0)
+    end
+
+    if (m.input & INPUT_B_PRESSED) ~= 0 then
+        return set_mario_action(m, ACT_PUNCHING, 0)
+    end
+
+    if ((m.input & INPUT_FIRST_PERSON) == 0
+        and m.input & (INPUT_NONZERO_ANALOG | INPUT_A_PRESSED | INPUT_OFF_FLOOR | INPUT_ABOVE_SLIDE) ~= 0) then
+        return check_common_action_exits(m)
+    end
+
+    stopping_step(m, CHAR_ANIM_SOFT_FRONT_KB, ACT_IDLE)
+    return false
+end
+
+hook_mario_action(ACT_LUIGI_BRAKING_STOP, act_luigi_braking_stop)
+
+ACT_LUIGI_TURNING_AROUND = allocate_mario_action(ACT_GROUP_MOVING | ACT_FLAG_MOVING)
+
+function act_luigi_turning_around(m)
+    if (m == nil) then return false end
+
+    if (m.input & INPUT_ABOVE_SLIDE) ~= 0 then
+        return set_mario_action(m, ACT_BEGIN_SLIDING, 0)
+    end
+
+    if (m.input & INPUT_A_PRESSED) ~= 0 then
+        return set_jumping_action(m, ACT_SIDE_FLIP, 0)
+    end
+
+    if (m.input & INPUT_ZERO_MOVEMENT) ~= 0 then
+        return set_mario_action(m, ACT_LUIGI_BRAKING, 0)
+    end
+
+    if (analog_stick_held_back(m)) == 0 then
+        return set_mario_action(m, ACT_LUIGI_BRAKING, 0)
+    end
+
+    if (apply_slope_decel(m, 0.45)) ~= 0 then
+        return begin_walking_action(m, 8.0, ACT_FINISH_TURNING_AROUND, 0);
+    end
+
+    play_sound(SOUND_MOVING_TERRAIN_SLIDE + m.terrainSoundAddend, m.marioObj.header.gfx.cameraToObject)
+    adjust_sound_for_speed(m)
+
+    local stepResult = perform_ground_step(m)
+    if stepResult == GROUND_STEP_LEFT_GROUND then
+        set_mario_action(m, ACT_FREEFALL, 0)
+    elseif stepResult == GROUND_STEP_NONE then
+        set_mario_particle_flags(m, PARTICLE_DUST, 0)
+    end
+
+    if (m.forwardVel >= 18.0) then
+        set_character_animation(m, CHAR_ANIM_TURNING_PART1)
+    else
+        set_character_animation(m, CHAR_ANIM_TURNING_PART2)
+        if (is_anim_at_end(m)) ~= 0 then
+            if (m.forwardVel > 0.0) then
+                begin_walking_action(m, -m.forwardVel, ACT_WALKING, 0)
+            else
+                begin_walking_action(m, 8.0, ACT_WALKING, 0)
+            end
+        end
+    end
+
+    return false
+end
+
+hook_mario_action(ACT_LUIGI_TURNING_AROUND, act_luigi_turning_around)
+
 -- UPDATES --
 
 -- Mario
@@ -852,6 +995,186 @@ local fluddDiveActions = {
     [ACT_63_START_CROUCH] = true,
     [ACT_63_CROUCH] = true,
 }
+
+local function update_bro_scale(m, e, broType)
+    local scale = 1
+    local frame = 0
+
+        if (m.action == ACT_MEGA_LUIGI_TRANSFORM) then
+            e.gfxScale.y = math.lerp(e.gfxScale.y, 2, 0.1)
+            e.gfxScale.x = math.lerp(e.gfxScale.x, 2, 0.1)
+            e.gfxScale.z = math.lerp(e.gfxScale.z, 2, 0.1)
+        elseif m.action == ACT_63_SPIN_GROUND then
+            if (m.actionTimer > 3) then
+                scale = 0.9
+                e.gfxScale.y = 1.05
+            elseif (m.actionTimer > 2) then
+                scale = 0.93
+                e.gfxScale.y = 1.03
+            elseif (m.actionTimer > 1) then
+                scale = 0.96
+                e.gfxScale.y = 1.01
+            elseif (m.actionTimer > 0) then
+                scale = 1
+                e.gfxScale.y = 1
+            end
+            m.marioObj.header.gfx.pos.y = m.pos.y + 15
+        elseif m.action == ACT_63_SPIN_AIR then
+            if (m.actionTimer > 3) then
+                scale = 1
+                e.gfxScale.y = 1
+            elseif (m.actionTimer > 2) then
+                scale = 0.9
+                e.gfxScale.y = 1.10
+            elseif (m.actionTimer > 1) then
+                scale = 0.85
+                e.gfxScale.y = 1.17
+            elseif (m.actionTimer > 0) then
+                scale = 0.8
+                e.gfxScale.y = 1.25
+            end
+        elseif m.action == ACT_63_CRUSHER then
+            if (m.actionTimer > 8) then
+                scale = 1
+                e.gfxScale.y = 1
+            elseif (m.actionTimer > 7) then
+                scale = 0.9
+                e.gfxScale.y = 1.05
+            elseif (m.actionTimer > 6) then
+                scale = 0.85
+                e.gfxScale.y = 1.1
+            elseif (m.actionTimer > 5) then
+                scale = 0.8
+                e.gfxScale.y = 1.2
+            elseif (m.actionTimer > 4) then
+                scale = 0.75
+                e.gfxScale.y = 1.25
+            elseif (m.actionTimer > 3) then
+                scale = 0.8
+                e.gfxScale.y = 1.2
+            elseif (m.actionTimer > 2) then
+                scale = 0.85
+                e.gfxScale.y = 1.1
+            elseif (m.actionTimer > 1) then
+                scale = 0.9
+                e.gfxScale.y = 1.05
+            elseif (m.actionTimer > 0) then
+                scale = 1
+                e.gfxScale.y = 1
+            end
+        elseif smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_START_GP" and m.action == ACT_GROUND_POUND then
+            if (m.actionTimer > 3) then
+                scale = 1
+                e.gfxScale.y = 1
+            elseif (m.actionTimer > 2) then
+                scale = 0.9
+                e.gfxScale.y = 1.10
+            elseif (m.actionTimer > 1) then
+                scale = 0.85
+                e.gfxScale.y = 1.17
+            elseif (m.actionTimer > 0) then
+                scale = 0.8
+                e.gfxScale.y = 1.25
+            end
+        elseif smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_GP" and m.action == ACT_GROUND_POUND then
+            if (m.actionTimer > 20) then
+                scale = 0.7
+                e.gfxScale.y = 2
+            elseif (m.actionTimer > 17) then
+                scale = 0.8
+                e.gfxScale.y = 1.5
+            elseif (m.actionTimer > 12) then
+                scale = 0.9
+                e.gfxScale.y = 1.25
+            elseif (m.actionTimer > 8) then
+                scale = 1
+                e.gfxScale.y = 1
+            end
+        elseif m.prevAction == ACT_GROUND_POUND and m.pos.y == m.floorHeight then
+            if (frame > 60) then
+                scale = 1
+                e.gfxScale.y = 1
+            elseif (frame > 40) then
+                scale = 1.33
+                e.gfxScale.y = 0.82
+            elseif (frame > 20) then
+                scale = 1.66
+                e.gfxScale.y = 0.69
+            elseif (frame > 0) then
+                scale = 2
+                e.gfxScale.y = 0.5
+            end
+        elseif (m.action == ACT_127_WALL_SLIDE) then
+            if broType ~= 1 then
+                if (m.actionTimer > 5) then
+                    e.gfxScale.z = 1
+                    e.gfxScale.x = 1
+                elseif (m.actionTimer > 4) then
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 3
+                elseif (m.actionTimer > 3) then
+                    e.gfxScale.z = 0.87
+                    e.gfxScale.x = 1.13
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 7
+                elseif (m.actionTimer > 2) then
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 9.5
+                elseif (m.actionTimer > 1) then
+                    e.gfxScale.z = 0.72
+                    e.gfxScale.x = 1.28
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 12
+                elseif (m.actionTimer > 0) then
+                    e.gfxScale.z = 0.65
+                    e.gfxScale.x = 1.35
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 15
+                end
+            else
+                if (m.actionTimer > 5) then
+                    e.gfxScale.z = 1
+                    e.gfxScale.y = 1
+                elseif (m.actionTimer > 4) then
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 3
+                elseif (m.actionTimer > 3) then
+                    e.gfxScale.z = 0.87
+                    e.gfxScale.y = 1.13
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 7
+                elseif (m.actionTimer > 2) then
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 9.5
+                elseif (m.actionTimer > 1) then
+                    e.gfxScale.z = 0.72
+                    e.gfxScale.y = 1.28
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 12
+                elseif (m.actionTimer > 0) then
+                    e.gfxScale.z = 0.65
+                    e.gfxScale.y = 1.35
+                    m.marioObj.header.gfx.pos.z = m.pos.z - 15
+                end
+            end
+        elseif smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_GP" and m.action ~= ACT_GROUND_POUND then
+            m.marioObj.header.gfx.pos.y = m.pos.y - 12
+        elseif smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_START_GP" and (m.action ~= ACT_GROUND_POUND) then
+            m.marioObj.header.gfx.pos.y = m.pos.y - 12
+        else
+            e.gfxScale.x = 1
+            e.gfxScale.y = 1
+            e.gfxScale.z = 1
+        end
+
+        if broType == 2 then
+            if (m.action == ACT_DOUBLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
+                scale = 0.75
+                e.gfxScale.y = 1.5
+            end
+
+            if (m.action == ACT_TRIPLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
+                scale = 0.5
+                e.gfxScale.y = 2
+            end
+        end
+
+    m.marioObj.header.gfx.scale.y = e.gfxScale.y
+    m.marioObj.header.gfx.scale.x = e.gfxScale.x * scale
+    m.marioObj.header.gfx.scale.z = e.gfxScale.z * scale
+    frame = m.marioObj.header.gfx.animInfo.animFrame
+end
 
 local function mario_update(m)
     local e = gExtraStates[m.playerIndex]
@@ -1015,191 +1338,149 @@ local function mario_update(m)
         end
     end
 
-    local scale = 1
-    local scale2 = 1
-    local scale3 = 1
-    local scale4 = 1
-    local frame = 0
-
-        if (m.action == ACT_DOUBLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
-            scale = 0.75
-            scale2 = 1.5
-        end
-
-        if (m.action == ACT_TRIPLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
-            scale = 0.5
-            scale2 = 2
-        end
-
-        if m.action == ACT_63_SPIN_GROUND then
-            if (m.actionTimer > 3) then
-                scale = 0.9
-                scale2 = 1.05
-            elseif (m.actionTimer > 2) then
-                scale = 0.93
-                scale2 = 1.03
-            elseif (m.actionTimer > 1) then
-                scale = 0.96
-                scale2 = 1.01
-            elseif (m.actionTimer > 0) then
-                scale = 1
-                scale2 = 1
-            end
-            m.marioObj.header.gfx.pos.y = m.pos.y + 15
-        end
-
-        if m.action == ACT_63_SPIN_AIR then
-            if (m.actionTimer > 3) then
-                scale = 1
-                scale2 = 1
-            elseif (m.actionTimer > 2) then
-                scale = 0.9
-                scale2 = 1.10
-            elseif (m.actionTimer > 1) then
-                scale = 0.85
-                scale2 = 1.17
-            elseif (m.actionTimer > 0) then
-                scale = 0.8
-                scale2 = 1.25
-            end
-        end
-
-        if m.action == ACT_63_CRUSHER then
-            if (m.actionTimer > 8) then
-                scale = 1
-                scale2 = 1
-            elseif (m.actionTimer > 7) then
-                scale = 0.9
-                scale2 = 1.05
-            elseif (m.actionTimer > 6) then
-                scale = 0.85
-                scale2 = 1.1
-            elseif (m.actionTimer > 5) then
-                scale = 0.8
-                scale2 = 1.2
-            elseif (m.actionTimer > 4) then
-                scale = 0.75
-                scale2 = 1.25
-            elseif (m.actionTimer > 3) then
-                scale = 0.8
-                scale2 = 1.2
-            elseif (m.actionTimer > 2) then
-                scale = 0.85
-                scale2 = 1.1
-            elseif (m.actionTimer > 1) then
-                scale = 0.9
-                scale2 = 1.05
-            elseif (m.actionTimer > 0) then
-                scale = 1
-                scale2 = 1
-            end
-        end
-
-        if smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_START_GP" then
-            if (m.actionTimer > 3) then
-                scale = 1
-                scale2 = 1
-            elseif (m.actionTimer > 2) then
-                scale = 0.9
-                scale2 = 1.10
-            elseif (m.actionTimer > 1) then
-                scale = 0.85
-                scale2 = 1.17
-            elseif (m.actionTimer > 0) then
-                scale = 0.8
-                scale2 = 1.25
-            end
-        end
-
-        if smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_GP" then
-            if (m.actionTimer > 20) then
-                scale = 0.7
-                scale2 = 2
-            elseif (m.actionTimer > 17) then
-                scale = 0.8
-                scale2 = 1.5
-            elseif (m.actionTimer > 12) then
-                scale = 0.9
-                scale2 = 1.25
-            elseif (m.actionTimer > 8) then
-                scale = 1
-                scale2 = 1
-            end
-        end
-
-        if m.prevAction == ACT_GROUND_POUND and m.pos.y == m.floorHeight then
-            if (frame > 60) then
-                scale = 1
-                scale2 = 1
-            elseif (frame > 40) then
-                scale = 1.33
-                scale2 = 0.82
-            elseif (frame > 20) then
-                scale = 1.66
-                scale2 = 0.69
-            elseif (frame > 0) then
-                scale = 2
-                scale2 = 0.5
-            end
-        end
-
-        if (m.action == ACT_127_WALL_SLIDE) then
-            if (m.actionTimer > 5) then
-                scale4 = 1
-                scale2 = 1
-            elseif (m.actionTimer > 4) then
-                m.marioObj.header.gfx.pos.z = m.pos.z - 3
-            elseif (m.actionTimer > 3) then
-                scale4 = 0.87
-                scale3 = 1.13
-                m.marioObj.header.gfx.pos.z = m.pos.z - 7
-            elseif (m.actionTimer > 2) then
-                m.marioObj.header.gfx.pos.z = m.pos.z - 9.5
-            elseif (m.actionTimer > 1) then
-                scale4 = 0.72
-                scale3 = 1.28
-                m.marioObj.header.gfx.pos.z = m.pos.z - 12
-            elseif (m.actionTimer > 0) then
-                scale4 = 0.65
-                scale3 = 1.35
-                m.marioObj.header.gfx.pos.z = m.pos.z - 15
-            end
-        end
-
-            
-        if (m.action == ACT_DOUBLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
-            scale = 0.75
-            scale2 = 1.5
-        end
-
-        if (m.action == ACT_TRIPLE_JUMP) and (smlua_anim_util_get_current_animation_name(m.marioObj) == "JLUI_SINGLE_JUMP") then
-            scale = 0.5
-            scale2 = 2
-        end
-
-    --[[if smlua_anim_util_get_current_animation_name(m.marioObj) == "JMAR_GP_LANDING" then
-        if (frame > 6 and frame < 10) or (frame > 50 and frame < 54) then
-            scale = 1.75
-            scale2 = 0.25
-        elseif (frame > 4 and frame < 12) or (frame > 48 and frame < 56) then
-            scale = 1.5
-            scale2 = 0.5
-        elseif (frame > 2 and frame < 14) or (frame > 46 and frame < 58) then
-            scale = 1.25
-            scale2 = 1.75
-        elseif (frame > 0 and frame < 16) or (frame > 44 and frame < 56) then
-            scale = 1
-            scale2 = 1
-        end
-    end]]
-
-    m.marioObj.header.gfx.scale.x = scale
-    m.marioObj.header.gfx.scale.z = scale
-    m.marioObj.header.gfx.scale.y = scale2
-    m.marioObj.header.gfx.scale.x = scale3
-    m.marioObj.header.gfx.scale.z = scale4
-    frame = m.marioObj.header.gfx.animInfo.animFrame
+    update_bro_scale(m, e, charSelect.character_get_current_costume() == 1 and 0 or 2)
     
+end
+
+local function luigi_update(m)
+    local e = gExtraStates[m.playerIndex]
+
+    -- gp cancel
+    if m.action == ACT_GROUND_POUND then
+        if (m.input & INPUT_B_PRESSED) ~= 0 then
+            m.faceAngle.y = m.intendedYaw
+            m.forwardVel = 20
+            m.vel.y = 20
+            set_mario_action(m, ACT_DIVE, 0)
+            play_sound(SOUND_GENERAL_SWISH_WATER, m.marioObj.header.gfx.cameraToObject)
+        end
+        m.marioObj.header.gfx.angle.y = m.faceAngle.y
+    end
+    -- gp jump
+    if m.action == ACT_GROUND_POUND_LAND and m.input & INPUT_A_PRESSED ~= 0 then
+        set_mario_action(m, ACT_127_GP_JUMP, math.random(0, 1))
+        m.pos.y = m.floorHeight + 10
+    end
+    if m.action == ACT_DOUBLE_JUMP and m.prevAction == ACT_GROUND_POUND_LAND and m.marioObj.header.gfx.animInfo.animFrame == -1 and m.vel.y == 63 then
+        play_character_sound(m, CHAR_SOUND_YAHOO)
+    end
+    -- metal cap can move underwater airborne
+    if m.intendedMag ~= 0 and m.action == ACT_METAL_WATER_FALLING then
+        m.forwardVel = approach_f32(m.forwardVel, m.intendedMag - 12, 2, 1)
+        m.faceAngle.y = m.intendedYaw - approach_s32(convert_s16(m.intendedYaw - m.faceAngle.y), 0, 0x200, 0x200)
+    end
+    -- walking
+    if m.action == ACT_WALKING and m.pos.y > m.waterLevel then
+        if get_global_timer() % stepFrame == 0 and m.forwardVel > 29 then
+            m.particleFlags = m.particleFlags | PARTICLE_DUST
+        end
+
+        if m.marioObj.header.gfx.animInfo.animID == MARIO_ANIM_RUNNING then
+            m.marioBodyState.torsoAngle.z = 0
+
+            local dYaw = convert_s16(m.faceAngle.y - m.intendedYaw)
+            local val04 = (dYaw * m.forwardVel / 12)
+            local max = 0x1800
+
+            if val04 > max then
+                val04 = max;
+            end
+            if val04 < -max then
+                val04 = -max;
+            end
+
+            e.gfxZ = approach_s32(e.gfxZ, val04, 0x200, 0x200)
+
+            m.marioObj.header.gfx.angle.z = e.gfxZ
+
+            if e.gfxZ > 5000 then
+                m.marioBodyState.eyeState = MARIO_EYES_LOOK_LEFT
+            elseif e.gfxZ < -5000 then
+                m.marioBodyState.eyeState = MARIO_EYES_LOOK_RIGHT
+            end
+        end
+    end
+    -- spin
+    if (spinActions[m.action] and m.controller.buttonPressed & X_BUTTON ~= 0) then
+        e.prevVel = m.forwardVel
+        if m.pos.y == m.floorHeight then
+            set_mario_action(m, ACT_63_SPIN_GROUND, 0)
+        elseif m.vel.y < 0 or m.controller.buttonDown & L_TRIG ~= 0 then
+            set_mario_action(m, ACT_63_SPIN_AIR, 0)
+        end
+    end
+    if m.action == ACT_TWIRLING then
+        set_mario_action(m, ACT_63_SPIN_AIR, 0)
+    end
+
+    if m.action == ACT_GROUND_POUND then
+        if m.actionTimer == 5 then
+            play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 4)
+        end
+    end
+
+    if m.pos.y == m.floorHeight and m.controller.buttonPressed & Y_BUTTON ~= 0 then
+        if m.action == ACT_63_SPIN_GROUND then
+            m.vel.y = m.vel.y + 80
+        else
+            m.vel.y = m.vel.y + 40
+        end
+        set_mario_action(m, ACT_63_CRUSHER, 0)
+    end
+
+    if m.action == ACT_63_CRUSHER then
+        m.marioBodyState.handState = MARIO_HAND_FISTS
+    end
+
+    if m.action == ACT_FREEFALL_LAND or m.action == ACT_FREEFALL_LAND_STOP or m.action == ACT_SOFT_BONK or m.action == ACT_GROUND_POUND_LAND or m.action == ACT_63_CRUSHER_LAND or m.action == ACT_WALL_KICK_AIR or m.action == ACT_127_WALL_SLIDE then
+        audio_sample_stop(J_MAR_SPIN)
+    end
+
+    --wing cap
+    if m.action == ACT_DIVE and m.prevAction ~= ACT_GROUND_POUND and m.flags & MARIO_WING_CAP ~= 0 and m.vel.y < 0 and m.pos.y > (m.floorHeight + 100) then
+        m.action = ACT_FLYING
+        e.gfxZ = 0x10000
+    end
+    if m.action == ACT_FLYING then
+        e.gfxZ = math.lerp(e.gfxZ, 0, 0.1)
+        m.marioObj.header.gfx.angle.z = m.marioObj.header.gfx.angle.z + e.gfxZ
+    end
+
+    -- swimming
+    if m.pos.y > m.waterLevel - 150 and m.input & INPUT_A_PRESSED ~= 0 and (m.action == ACT_63_SWIM_IDLE or m.action == ACT_63_SWIM_STROKE) then
+        m.pos.y = m.pos.y + 50
+        return set_mario_action(m, ACT_JUMP, 0)
+    end
+    -- slide kick
+    if m.action == ACT_SLIDE_KICK then
+        e.gfxX = e.gfxX * 0.8
+        e.gfxY = e.gfxY * 0.8
+        m.marioObj.header.gfx.angle.x = e.gfxX
+        m.marioObj.header.gfx.pos.y = m.pos.y + e.gfxY
+        m.marioObj.header.gfx.animInfo.animFrame = 7
+        m.marioObj.header.gfx.animInfo.animAccel = 0
+    end
+
+    if m.action == ACT_WALKING then
+        if m.forwardVel > 45 then
+            smlua_anim_util_set_animation(m.marioObj, "JLUI_RUN_FAST")
+            m.marioBodyState.torsoAngle.x = -45 * m.forwardVel
+            m.marioBodyState.torsoAngle.y = (m.marioBodyState.torsoAngle.y * 0)
+            m.marioBodyState.torsoAngle.z = (m.marioBodyState.torsoAngle.z * 0)
+        end
+    end
+
+    update_bro_scale(m, e, 1)
+    
+    -- luigi physics
+
+    if m.vel.y < 0 then
+        m.vel.y = m.vel.y * 0.95
+    end
+
+    if m.flags & MARIO_METAL_CAP ~= 0 then
+        m.flags = m.flags & ~MARIO_METAL_CAP
+    end
 end
 
 local function mario_set_action(m)
@@ -1235,6 +1516,43 @@ local function mario_set_action(m)
     end
 end
 
+local function luigi_set_action(m)
+    local e = gExtraStates[m.playerIndex]
+
+    -- twirl landing momentum
+    if m.action == ACT_TWIRL_LAND and m.input & INPUT_NONZERO_ANALOG ~= 0 then
+        set_mario_action(m, ACT_WALKING, 0)
+    end
+    -- rollout
+    if (m.action == ACT_FORWARD_ROLLOUT or
+        m.action == ACT_BACKWARD_ROLLOUT) and
+        (m.prevAction == ACT_DIVE_SLIDE or m.prevAction == ACT_SLIDE_KICK_SLIDE) then
+        set_mario_action(m, ACT_63_ROLLOUT, 0)
+    end
+    -- dive
+    if m.action == ACT_DIVE then
+        m.forwardVel = m.forwardVel + 5
+    end
+    -- crouch
+    if m.action == ACT_CROUCH_SLIDE 
+    or m.action == ACT_START_CROUCHING then
+        set_mario_action(m, ACT_63_START_CROUCH, 0)
+    end
+
+    if m.action == ACT_SLIDE_KICK then
+        play_sound(SOUND_GENERAL_SWISH_WATER, m.marioObj.header.gfx.cameraToObject)
+        m.vel.y = 20
+    else
+        e.gfxX = 0
+        e.gfxY = 0
+        e.gfxZ = 0
+    end
+
+    if (m.action == ACT_JUMP or m.action == ACT_DOUBLE_JUMP or m.action == ACT_TRIPLE_JUMP or m.action == ACT_SIDE_FLIP or m.action == ACT_BACKFLIP or m.action == ACT_WALL_KICK_AIR or m.action == ACT_STEEP_JUMP or m.action == ACT_WATER_JUMP or m.action == ACT_HOLD_JUMP or m.action == ACT_HOLD_WATER_JUMP or m.action == ACT_HOLD_METAL_WATER_JUMP or m.action == ACT_METAL_WATER_JUMP) then
+        m.vel.y = 15 + m.vel.y
+    end
+end
+
 local function mario_before_set_action(m, act)
     local e = gExtraStates[m.playerIndex]
     -- remove kick
@@ -1266,6 +1584,43 @@ local function mario_before_set_action(m, act)
     end
 end
 
+local function luigi_before_set_action(m, act)
+    local e = gExtraStates[m.playerIndex]
+    -- remove kick
+    if act == ACT_JUMP_KICK and m.pos.y > (m.floorHeight + 50) then
+        return ACT_DIVE
+    -- swimming
+    elseif (act == ACT_WATER_PLUNGE or act == ACT_WATER_IDLE) and m.flags & MARIO_METAL_CAP == 0 then
+        if m.action ~= ACT_BACKWARD_WATER_KB and m.action ~= ACT_FORWARD_WATER_KB then
+            play_sound(SOUND_OBJ_DIVING_INTO_WATER, m.marioObj.header.gfx.cameraToObject)
+            m.particleFlags = m.particleFlags | PARTICLE_WATER_SPLASH
+        end
+        return ACT_63_SWIM_IDLE
+    --backflip
+    elseif act == ACT_BACKFLIP then
+        return ACT_63_BACKFLIP
+    -- crouch
+    elseif act == ACT_STOMACH_SLIDE_STOP then
+        return ACT_63_CROUCH
+    -- flying fix; idk if this is necessary cuz of custom twirling
+    elseif act == ACT_FLYING then
+        m.marioObj.header.gfx.angle.y = m.faceAngle.y
+    end
+    if act == ACT_SOFT_BONK then
+        m.faceAngle.y = m.faceAngle.y + 0x8000
+        return ACT_127_WALL_SLIDE
+    end
+    if act == ACT_BRAKING or ACT_TURNING_AROUND then
+        e.brake = m.forwardVel
+    end
+    if (act == ACT_BRAKING) then
+        return set_mario_action(m, ACT_LUIGI_BRAKING, 0)
+    end
+    if (act == ACT_TURNING_AROUND) then
+        return set_mario_action(m, ACT_LUIGI_TURNING_AROUND, 0)
+    end
+end
+
 local function mario_before_step(m)
     if m.action == ACT_GROUND_POUND then
         local sidewaysSpeed = 0
@@ -1289,29 +1644,67 @@ local function mario_before_step(m)
     end
 end
 
-local function mario_interact(m, o, intee)
+function luigi_before_phys_step(m)
     local e = gExtraStates[m.playerIndex]
 
-    if intee == INTERACT_BULLY and m.action == ACT_63_SPIN_GROUND then
-        m.faceAngle.y = o.oFaceAngleYaw - 0x8000
-        e.prevVel = -30
+    local floorClass = mario_get_floor_class(m)
+    local hScale = 1.0
+    local vScale = 1.0
+
+    -- faster swimming
+    if (m.action & ACT_FLAG_SWIMMING) ~= 0 then
+        if m.action ~= ACT_BACKWARD_WATER_KB and m.action ~= ACT_FORWARD_WATER_KB then
+            hScale = hScale * 1.5
+            if m.action ~= ACT_WATER_PLUNGE then
+                vScale = vScale * 1.5
+            end
+        end
     end
 
-    local bounceTypes = {
-    [INTERACT_BOUNCE_TOP] = 1,
-    [INTERACT_BOUNCE_TOP2] = 1,
-    [INTERACT_KOOPA] = 1
-}
+    -- slower holding item
+    if m.heldObj ~= nil then
+        m.vel.y = m.vel.y - 1.0
+        hScale = hScale * 0.9
+        if (m.action & ACT_FLAG_AIR) ~= 0 then
+            hScale = hScale * 0.9
+        end
+    end
 
-    function stomp_boost(m, o, interactType, interactValue)
-        if not bounceTypes[interactType] then 
-            djui_chat_message_create("FUCK MY CHUD LIFE")
-            return 
+    -- acceleration
+    if (m.action == ACT_WALKING) then
+        if (floorClass == 19 or floorClass == 20) then
+            hScale = -(m.forwardVel / 64) + 1.5
+        else
+            hScale = (m.forwardVel / 64) + 0.5
         end
-        if m.action == ACT_63_CRUSHER then
-            m.vel.y = m.vel.y + (m.controller.buttonDown & Y_BUTTON ~= 0 and 80 or 40)
-            set_mario_action(m, ACT_63_CRUSHER, 0)
+    end
+
+    -- friction
+    if (m.action == ACT_BRAKING or m.action == ACT_TURNING_AROUND) then
+        if (floorClass == 19 or floorClass == 20) then
+            m.forwardVel = m.forwardVel - 3
+        elseif (floorClass == 21) then
+            hScale = hScale * 1.5
+            m.forwardVel = m.forwardVel + (hScale * 2)
+        else
+            hScale = hScale * 1.4
+            m.forwardVel = m.forwardVel + hScale
         end
+        if (m.forwardVel < 0) then
+            m.forwardVel = 0
+        end
+    end
+
+    m.vel.x = m.vel.x * hScale
+    m.vel.y = m.vel.y * vScale
+    m.vel.z = m.vel.z * hScale
+end
+
+local function luigi_interact(m, o, type)
+    if _G.charSelect.character_get_current_number() == CT_J_LUIGI and type == INTERACT_CAP and get_mario_cap_flag(o) == MARIO_METAL_CAP then
+        gPlayerSyncTable[m.playerIndex].luigiShroomTimer = (30*20)
+        set_mario_action(m, ACT_MEGA_LUIGI_TRANSFORM, 0)
+        return false
     end
 end
 
@@ -1407,11 +1800,17 @@ _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_MARIO_UPDATE, mario_update
 _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_ON_SET_MARIO_ACTION, mario_set_action)
 _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_BEFORE_SET_MARIO_ACTION, mario_before_set_action)
 _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_BEFORE_PHYS_STEP, mario_before_step)
-_G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_ON_INTERACT, mario_interact)
 _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_ON_PLAY_SOUND, give_fludd)
 _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_ON_LEVEL_INIT, level_init)
 _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_ON_HUD_RENDER_BEHIND, mario_hud)
 _G.charSelect.character_hook_moveset(CT_J_MARIO, HOOK_UPDATE, fludd_sound)
+
+_G.charSelect.character_hook_moveset(CT_J_LUIGI, HOOK_MARIO_UPDATE, luigi_update)
+_G.charSelect.character_hook_moveset(CT_J_LUIGI, HOOK_ON_SET_MARIO_ACTION, luigi_set_action)
+_G.charSelect.character_hook_moveset(CT_J_LUIGI, HOOK_BEFORE_SET_MARIO_ACTION, luigi_before_set_action)
+_G.charSelect.character_hook_moveset(CT_J_LUIGI, HOOK_BEFORE_PHYS_STEP, mario_before_step)
+_G.charSelect.character_hook_moveset(CT_J_LUIGI, HOOK_BEFORE_PHYS_STEP, luigi_before_phys_step)
+_G.charSelect.character_hook_moveset(CT_J_LUIGI, HOOK_ON_INTERACT, luigi_interact)
 
 --hook_event(HOOK_ON_HUD_RENDER, function()
 --    local m = gMarioStates[0]

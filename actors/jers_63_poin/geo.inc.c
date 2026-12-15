@@ -1,11 +1,16 @@
+#include "src/game/envfx_snow.h"
+
 const GeoLayout jers_63_poin_geo[] = {
 	GEO_NODE_START(),
+		GEO_OPEN_NODE(),
+	GEO_SHADOW(1, 128, 80),
+	GEO_ASM(0, geo_rotate_coin),
+	GEO_ROTATION_NODE(0, 0, 0, 0)
 	GEO_OPEN_NODE(),
 		GEO_DISPLAY_LIST(LAYER_OPAQUE, jers_63_poin_DL_mesh_layer_1),
 	GEO_CLOSE_NODE(),
 	GEO_NODE_START(),
 	GEO_OPEN_NODE(),
-		GEO_SHADOW(1, 255, 100),
 		GEO_OPEN_NODE(),
 			GEO_SCALE(LAYER_OPAQUE, 65536),
 			GEO_OPEN_NODE(),
