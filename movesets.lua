@@ -29,8 +29,6 @@ for i = 0, MAX_PLAYERS - 1 do
     e.fluddSoundLoop = false
     e.prevVel = 0
     e.prevLives = 0
-    e.forca = 0
-    e.timer = 0
     e.brake = 0
     e.luigiMega = 0
     e.luigiShroomTimer = 0
@@ -1000,10 +998,23 @@ local function update_bro_scale(m, e, broType)
     local scale = 1
     local frame = 0
 
-        if (m.action == ACT_MEGA_LUIGI_TRANSFORM) then
+        if (m.action == ACT_MEGA_LUIGI_TRANSFORM) and (m.actionTimer >= 40) then
+            e.gfxScale.y = math.lerp(e.gfxScale.y, 2, 0.5)
+            e.gfxScale.x = math.lerp(e.gfxScale.x, 2, 0.1)
+            e.gfxScale.z = math.lerp(e.gfxScale.z, 2, 0.1)
+        elseif (m.action == ACT_MEGA_LUIGI_TRANSFORM) and (m.actionTimer <= 25) then
             e.gfxScale.y = math.lerp(e.gfxScale.y, 2, 0.1)
             e.gfxScale.x = math.lerp(e.gfxScale.x, 2, 0.1)
             e.gfxScale.z = math.lerp(e.gfxScale.z, 2, 0.1)
+        elseif (m.action == ACT_MEGA_LUIGI_TRANSFORM) and (m.actionTimer < 40 and m.actionTimer > 25) then
+            e.gfxScale.y = math.lerp(e.gfxScale.y, 2.5, 0.1)
+        elseif e.luigiMega == 1 then
+            e.gfxScale.y = 2
+            scale = 1
+        --[[elseif e.luigiMega == 0 then
+            e.gfxScale.y = math.lerp(e.gfxScale.y, 1, 0.2)
+            e.gfxScale.x = math.lerp(e.gfxScale.x, 1, 0.2)
+            e.gfxScale.z = math.lerp(e.gfxScale.z, 1, 0.2)]]
         elseif m.action == ACT_63_SPIN_GROUND then
             if (m.actionTimer > 3) then
                 scale = 0.9
@@ -1090,6 +1101,9 @@ local function update_bro_scale(m, e, broType)
                 scale = 1
                 e.gfxScale.y = 1
             end
+        elseif m.action == ACT_DIVE then
+            scale = 1
+            e.gfxScale.y = 1
         elseif m.prevAction == ACT_GROUND_POUND and m.pos.y == m.floorHeight then
             if (frame > 60) then
                 scale = 1
@@ -1344,6 +1358,7 @@ end
 
 local function luigi_update(m)
     local e = gExtraStates[m.playerIndex]
+    local s = gPlayerSyncTable[m.playerIndex]
 
     -- gp cancel
     if m.action == ACT_GROUND_POUND then
@@ -1470,16 +1485,25 @@ local function luigi_update(m)
         end
     end
 
+
     update_bro_scale(m, e, 1)
     
     -- luigi physics
 
-    if m.vel.y < 0 then
-        m.vel.y = m.vel.y * 0.95
+    if e.luigiMega == 0 then
+        if m.vel.y < 0 then
+            m.vel.y = m.vel.y * 0.95
+        end
     end
 
     if m.flags & MARIO_METAL_CAP ~= 0 then
         m.flags = m.flags & ~MARIO_METAL_CAP
+    end
+
+    e.luigiShroomTimer = e.luigiShroomTimer - 1
+
+    if m.capTimer == 0 then
+        e.luigiMega = 0
     end
 end
 
@@ -1548,7 +1572,13 @@ local function luigi_set_action(m)
         e.gfxZ = 0
     end
 
-    if (m.action == ACT_JUMP or m.action == ACT_DOUBLE_JUMP or m.action == ACT_TRIPLE_JUMP or m.action == ACT_SIDE_FLIP or m.action == ACT_BACKFLIP or m.action == ACT_WALL_KICK_AIR or m.action == ACT_STEEP_JUMP or m.action == ACT_WATER_JUMP or m.action == ACT_HOLD_JUMP or m.action == ACT_HOLD_WATER_JUMP or m.action == ACT_HOLD_METAL_WATER_JUMP or m.action == ACT_METAL_WATER_JUMP) then
+    if (m.action == ACT_JUMP or m.action == ACT_DOUBLE_JUMP or m.action == ACT_TRIPLE_JUMP or m.action == ACT_BACKFLIP or m.action == ACT_WALL_KICK_AIR or m.action == ACT_STEEP_JUMP or m.action == ACT_WATER_JUMP or m.action == ACT_HOLD_JUMP or m.action == ACT_HOLD_WATER_JUMP or m.action == ACT_HOLD_METAL_WATER_JUMP or m.action == ACT_METAL_WATER_JUMP) then
+        m.vel.y = 15 + m.vel.y
+    end
+
+    if (m.action == ACT_SIDE_FLIP) and e.luigiMega ~= 0 then
+        m.vel.y = 50
+    elseif m.action == ACT_SIDE_FLIP then
         m.vel.y = 15 + m.vel.y
     end
 end
@@ -1606,9 +1636,11 @@ local function luigi_before_set_action(m, act)
     elseif act == ACT_FLYING then
         m.marioObj.header.gfx.angle.y = m.faceAngle.y
     end
-    if act == ACT_SOFT_BONK then
+    if act == ACT_SOFT_BONK and e.luigiMega ~= 1 then
         m.faceAngle.y = m.faceAngle.y + 0x8000
         return ACT_127_WALL_SLIDE
+    elseif act == ACT_SOFT_BONK and e.luigiMega ~= 0 then
+        return ACT_BACKWARD_AIR_KB
     end
     if act == ACT_BRAKING or ACT_TURNING_AROUND then
         e.brake = m.forwardVel
@@ -1618,6 +1650,10 @@ local function luigi_before_set_action(m, act)
     end
     if (act == ACT_TURNING_AROUND) then
         return set_mario_action(m, ACT_LUIGI_TURNING_AROUND, 0)
+    end
+    if (act == ACT_JUMP or act == ACT_DOUBLE_JUMP or act == ACT_TRIPLE_JUMP) and e.luigiMega ~= 0 then
+        m.vel.y = m.vel.y + 50
+        return ACT_MEGA_JUMP
     end
 end
 
@@ -1701,9 +1737,16 @@ function luigi_before_phys_step(m)
 end
 
 local function luigi_interact(m, o, type)
+    local e = gExtraStates[m.playerIndex]
+    local s = gPlayerSyncTable[m.playerIndex]
     if _G.charSelect.character_get_current_number() == CT_J_LUIGI and type == INTERACT_CAP and get_mario_cap_flag(o) == MARIO_METAL_CAP then
-        gPlayerSyncTable[m.playerIndex].luigiShroomTimer = (30*20)
-        set_mario_action(m, ACT_MEGA_LUIGI_TRANSFORM, 0)
+        e.luigiShroomTimer = (30*15)
+        m.capTimer = e.luigiShroomTimer
+        if m.pos.y > m.floorHeight then
+            set_mario_action(m, ACT_MEGA_LUIGI_TRANSFORM_MID_AIR, 0)
+        else
+            set_mario_action(m, ACT_MEGA_LUIGI_TRANSFORM, 0)
+        end
         return false
     end
 end

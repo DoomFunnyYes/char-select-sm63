@@ -393,10 +393,12 @@ local ANIMS_J_LUIGI = {
     [CHAR_ANIM_TRIPLE_JUMP_GROUND_POUND]    = "JMAR_START_GP",
     [CHAR_ANIM_START_GROUND_POUND]          = "JMAR_START_GP",
     [CHAR_ANIM_GROUND_POUND]                = "JMAR_GP",
+    [CHAR_ANIM_DIVE] = "JMAR_START_GP",
     [CHAR_ANIM_MAX + 1001]               = function(m, frame) m.marioObj.header.gfx.pos.y = m.pos.y + 50 return "test1" end,
     [CHAR_ANIM_MAX + 1000]                 = function(m, frame) m.marioObj.header.gfx.pos.y = m.pos.y + 50 return "test2" end,
     [CHAR_ANIM_MAX + 1002]              = function(m, frame) m.marioObj.header.gfx.pos.y = m.pos.y + 50 return "test2" end,
-    [CHAR_ANIM_DIVE] = "JMAR_START_GP",
+    [CHAR_ANIM_MAX + 1003] = "megamushroomgrowth_anim",
+    [CHAR_ANIM_MAX + 1004] = "JMAR_SINGLE_JUMP"
 }
 local ANIMS_J_FAKE_LUIGI = {
     [_G.charSelect.CS_ANIM_MENU]            = "luigi_anim_cs_menu",
