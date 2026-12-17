@@ -1,0 +1,15 @@
+extern const GeoLayout jlui_minishroom_geo[];
+extern Lights1 jlui_minishroom_Face_lights;
+extern Lights1 jlui_minishroom_Red_Shroom_lights;
+extern u8 jlui_minishroom_eyes_rgba16[];
+extern u8 jlui_minishroom_shroom_red_rgba16_ci8[];
+extern u8 jlui_minishroom_shroom_red_rgba16_pal_rgba16[];
+extern Vtx jlui_minishroom_DL_mesh_layer_1_vtx_0[22];
+extern Gfx jlui_minishroom_DL_mesh_layer_1_tri_0[];
+extern Vtx jlui_minishroom_DL_mesh_layer_1_vtx_1[83];
+extern Gfx jlui_minishroom_DL_mesh_layer_1_tri_1[];
+extern Gfx mat_jlui_minishroom_Face[];
+extern Gfx mat_revert_jlui_minishroom_Face[];
+extern Gfx mat_jlui_minishroom_Red_Shroom[];
+extern Gfx mat_revert_jlui_minishroom_Red_Shroom[];
+extern Gfx jlui_minishroom_DL_mesh_layer_1[];

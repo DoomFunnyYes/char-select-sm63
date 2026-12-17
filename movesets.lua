@@ -32,6 +32,7 @@ for i = 0, MAX_PLAYERS - 1 do
     e.brake = 0
     e.luigiMega = 0
     e.luigiShroomTimer = 0
+    e.shrinkTimer = 0
 end
 
 local costume = charSelect.character_get_current_costume()
@@ -275,14 +276,14 @@ local function act_63_spin_air(m)
             m.wall.object.oInteractStatus = INT_STATUS_INTERACTED | INT_STATUS_WAS_ATTACKED
             m.action = ACT_63_SPIN_AIR
         end
-    elseif stepResult == AIR_STEP_LANDED and m.controller.buttonDown & X_BUTTON ~= 0 then
+    elseif (stepResult == AIR_STEP_LANDED and m.controller.buttonDown & X_BUTTON ~= 0) and e.luigiMega ~= 1 then
         play_mario_landing_sound(m, SOUND_ACTION_TERRAIN_LANDING)
         return set_mario_action(m, ACT_63_SPIN_GROUND, 0)
     end
     --if m.prevAction == ACT_TWIRLING then
     --    m.faceAngle.y = m.intendedYaw - approach_s32(convert_s16(m.intendedYaw - m.faceAngle.y), 0, 0x300, 0x300)
     --end
-    if m.controller.buttonDown & X_BUTTON ~= 0 or m.actionTimer < 15 then
+    if (m.controller.buttonDown & X_BUTTON ~= 0 or m.actionTimer < 15) and e.luigiMega ~= 1 then
         spin = 0x3000
         m.vel.y = m.vel.y + 0.5
     elseif m.input & INPUT_B_PRESSED ~= 0 then
@@ -460,7 +461,7 @@ local function act_63_spin_ground(m)
         set_mario_action(m, ACT_FREEFALL, 0)
     end
 
-    if m.controller.buttonDown & X_BUTTON == 0 and m.actionTimer > 15 then
+    if m.controller.buttonDown & X_BUTTON == 0 and m.actionTimer > 15 and e.luigiMega ~= 1 then
         return set_mario_action(m, ACT_IDLE, 0)
     end
 
@@ -563,7 +564,7 @@ local function act_63_hover_fallback(m)
         return set_mario_action(m, ACT_DIVE, 0)
     elseif m.input & INPUT_Z_PRESSED ~= 0 then
         return set_mario_action(m, ACT_GROUND_POUND, 0)
-    elseif m.controller.buttonDown & X_BUTTON ~= 0 and m.actionTimer > 15 then
+    elseif m.controller.buttonDown & X_BUTTON ~= 0 and m.actionTimer > 15 and e.luigiMega ~= 1 then
         return set_mario_action(m, ACT_63_SPIN_AIR, 0)
     end
 
@@ -1011,10 +1012,10 @@ local function update_bro_scale(m, e, broType)
         elseif e.luigiMega == 1 then
             e.gfxScale.y = 2
             scale = 1
-        --[[elseif e.luigiMega == 0 then
+        elseif e.luigiMega == 0 and e.shrinkTimer > 0 then
             e.gfxScale.y = math.lerp(e.gfxScale.y, 1, 0.2)
             e.gfxScale.x = math.lerp(e.gfxScale.x, 1, 0.2)
-            e.gfxScale.z = math.lerp(e.gfxScale.z, 1, 0.2)]]
+            e.gfxScale.z = math.lerp(e.gfxScale.z, 1, 0.2)
         elseif m.action == ACT_63_SPIN_GROUND then
             if (m.actionTimer > 3) then
                 scale = 0.9
@@ -1250,7 +1251,7 @@ local function mario_update(m)
         end
     end
     -- spin
-    if (spinActions[m.action] and m.controller.buttonPressed & X_BUTTON ~= 0) then
+    if (spinActions[m.action] and m.controller.buttonPressed & X_BUTTON ~= 0) and e.luigiMega ~= 1 then
         e.prevVel = m.forwardVel
         if m.pos.y == m.floorHeight then
             set_mario_action(m, ACT_63_SPIN_GROUND, 0)
@@ -1268,7 +1269,7 @@ local function mario_update(m)
         end
     end
 
-    if m.pos.y == m.floorHeight and m.controller.buttonPressed & Y_BUTTON ~= 0 then
+    if (m.pos.y == m.floorHeight and m.controller.buttonPressed & Y_BUTTON ~= 0) and e.luigiMega ~= 1 then
 
         if m.action == ACT_63_SPIN_GROUND then
             m.vel.y = m.vel.y + 80
@@ -1372,7 +1373,7 @@ local function luigi_update(m)
         m.marioObj.header.gfx.angle.y = m.faceAngle.y
     end
     -- gp jump
-    if m.action == ACT_GROUND_POUND_LAND and m.input & INPUT_A_PRESSED ~= 0 then
+    if (m.action == ACT_GROUND_POUND_LAND and m.input & INPUT_A_PRESSED ~= 0) and e.luigiMega ~= 1 then
         set_mario_action(m, ACT_127_GP_JUMP, math.random(0, 1))
         m.pos.y = m.floorHeight + 10
     end
@@ -1416,7 +1417,7 @@ local function luigi_update(m)
         end
     end
     -- spin
-    if (spinActions[m.action] and m.controller.buttonPressed & X_BUTTON ~= 0) then
+    if (spinActions[m.action] and m.controller.buttonPressed & X_BUTTON ~= 0) and e.luigiMega ~= 1 then
         e.prevVel = m.forwardVel
         if m.pos.y == m.floorHeight then
             set_mario_action(m, ACT_63_SPIN_GROUND, 0)
@@ -1434,7 +1435,7 @@ local function luigi_update(m)
         end
     end
 
-    if m.pos.y == m.floorHeight and m.controller.buttonPressed & Y_BUTTON ~= 0 then
+    if (m.pos.y == m.floorHeight and m.controller.buttonPressed & Y_BUTTON ~= 0) and e.luigiMega ~= 1 then
         if m.action == ACT_63_SPIN_GROUND then
             m.vel.y = m.vel.y + 80
         else
@@ -1494,17 +1495,25 @@ local function luigi_update(m)
         if m.vel.y < 0 then
             m.vel.y = m.vel.y * 0.95
         end
+    else
+        e.shrinkTimer = 50
     end
-
-    if m.flags & MARIO_METAL_CAP ~= 0 then
-        m.flags = m.flags & ~MARIO_METAL_CAP
+    
+    if (m.flags & MARIO_METAL_CAP ~= 0) then
+        m.marioBodyState.modelState = m.marioBodyState.modelState & ~MODEL_STATE_METAL
     end
 
     e.luigiShroomTimer = e.luigiShroomTimer - 1
+    e.shrinkTimer = e.shrinkTimer - 1
 
     if m.capTimer == 0 then
         e.luigiMega = 0
     end
+
+    if (m.action == ACT_MEGA_WALK) and e.luigiMega ~= 1 then
+        set_mario_action(m, ACT_WALKING, 0)
+    end
+
 end
 
 local function mario_set_action(m)
@@ -1645,15 +1654,32 @@ local function luigi_before_set_action(m, act)
     if act == ACT_BRAKING or ACT_TURNING_AROUND then
         e.brake = m.forwardVel
     end
-    if (act == ACT_BRAKING) then
+    if (act == ACT_BRAKING) and e.luigiMega ~= 1 then
         return set_mario_action(m, ACT_LUIGI_BRAKING, 0)
     end
-    if (act == ACT_TURNING_AROUND) then
+    if (act == ACT_TURNING_AROUND) and e.luigiMega ~= 1 then
         return set_mario_action(m, ACT_LUIGI_TURNING_AROUND, 0)
     end
-    if (act == ACT_JUMP or act == ACT_DOUBLE_JUMP or act == ACT_TRIPLE_JUMP) and e.luigiMega ~= 0 then
+    if (act == ACT_JUMP or act == ACT_DOUBLE_JUMP or act == ACT_TRIPLE_JUMP or act == ACT_BACKFLIP or act == ACT_STEEP_JUMP or act == ACT_WATER_JUMP or act == ACT_HOLD_JUMP or act == ACT_HOLD_WATER_JUMP or act == ACT_HOLD_METAL_WATER_JUMP or act == ACT_METAL_WATER_JUMP) and e.luigiMega ~= 0 then
         m.vel.y = m.vel.y + 50
         return ACT_MEGA_JUMP
+    end
+    if (act == ACT_WALL_KICK_AIR) and e.luigiMega ~= 0 then
+        m.forwardVel = 30
+        m.vel.y = m.vel.y + 50
+        return ACT_MEGA_JUMP
+    end
+    if (act == ACT_DIVE) and e.luigiMega ~= 0 then
+        return ACT_JUMP_KICK
+    end
+    if (act == ACT_WALKING) and e.luigiMega ~= 0 then
+        return ACT_MEGA_WALK
+    end
+    if (act == ACT_63_START_CROUCH) and e.luigiMega ~= 0 then
+        return ACT_IDLE
+    end
+    if (act == ACT_GROUND_POUND) and e.luigiMega ~= 0 then
+        return ACT_MEGA_GROUND_POUND
     end
 end
 
@@ -1740,8 +1766,10 @@ local function luigi_interact(m, o, type)
     local e = gExtraStates[m.playerIndex]
     local s = gPlayerSyncTable[m.playerIndex]
     if _G.charSelect.character_get_current_number() == CT_J_LUIGI and type == INTERACT_CAP and get_mario_cap_flag(o) == MARIO_METAL_CAP then
-        e.luigiShroomTimer = (30*15)
+        e.luigiShroomTimer = (30*22.7)
         m.capTimer = e.luigiShroomTimer
+        m.flags = m.flags & ~MARIO_CAP_IN_HAND
+        m.flags = m.flags | MARIO_CAP_ON_HEAD
         if m.pos.y > m.floorHeight then
             set_mario_action(m, ACT_MEGA_LUIGI_TRANSFORM_MID_AIR, 0)
         else

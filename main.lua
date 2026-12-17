@@ -12,14 +12,17 @@ end
 -- Models --
 local E_MODEL_J_MARIO = smlua_model_util_get_id("jers_mario_geo")
 local E_MODEL_J_LUIGI = smlua_model_util_get_id("jers_luigi_geo")
+local E_MODEL_J_OLD_LUIGI = smlua_model_util_get_id("jers_luigi_old_geo")
 local E_MODEL_J_FAKE_LUIGI = smlua_model_util_get_id("jers_fake_luigi_geo")
 local E_MODEL_GREEN_STAR = smlua_model_util_get_id("green_star_geo")
 local E_MODEL_FLUDD_BOX = smlua_model_util_get_id("fludd_box_geo")
 local E_MODEL_PURPLE_COIN = smlua_model_util_get_id("jers_63_poin_geo")
+local E_MODEL_GREEN_COIN = smlua_model_util_get_id("jers_63_goin_geo")
 
 -- Textures --
 local TEX_J_MARIO = get_texture_info("jmar_mario_icon")
 local TEX_J_LUIGI = get_texture_info("jmar_luigi_icon")
+local TEX_J_OLD_LUIGI = get_texture_info("jmar_old_luigi_icon")
 local TEX_J_FAKE_LUIGI = get_texture_info("jmar_fake_luigi_icon")
 local TEX_GREEN_STAR = get_texture_info("jlui_green_star")
 local TEX_FLUDD_1UP = get_texture_info("jmar_flud_1up")
@@ -30,6 +33,9 @@ local TEX_J_LUIGI_GRAFFITTI =     get_texture_info("char_select_graffiti_luigi")
 local TEX_J_FAKE_LUIGI_GRAFFITTI =    get_texture_info("jmar_luigi_grafitti")
 
 local JLUI_POIN = audio_sample_load("JL_POIN.ogg")
+local JLUI_SHROOM_MUSIC     = audio_stream_load("JLUI_SUPER_MUSHROOM_MUSIC.ogg")
+audio_stream_set_loop_points(JLUI_SHROOM_MUSIC, 76046, 444099)
+audio_stream_set_looping(JLUI_SHROOM_MUSIC, true)
 
 local VOICETABLE_J_MARIO_SM63 = {
     [CHAR_SOUND_YAH_WAH_HOO] = {"JM_YAH.ogg", "JM_WAH.ogg", "JM_HOO2.ogg"},
@@ -282,7 +288,6 @@ local PALETTES_MARIO = {
 
 local PALETTES_LUIGI =  {
     {
-        name = "Default",
         [PANTS]  = "1A2055",
         [SHIRT]  = "108C00",
         [GLOVES] = "e1ffe1",
@@ -290,7 +295,7 @@ local PALETTES_LUIGI =  {
         [HAIR]   = "571714",
         [SKIN]   = "ff966a",
         [CAP]    = "108C00",
-        [EMBLEM] = "ffffff",
+        [EMBLEM] = "108C00",
     },
     {
         name = "Classic",
@@ -301,7 +306,7 @@ local PALETTES_LUIGI =  {
         [HAIR]   = "730600",
         [SKIN]   = "fec179",
         [CAP]    = "008C00",
-        [EMBLEM] = "ffffff",
+        [EMBLEM] = "008C00",
     },
     {
         name = "Frenchie",
@@ -312,7 +317,7 @@ local PALETTES_LUIGI =  {
         [HAIR]   = "721C0E",
         [SKIN]   = "FEC179",
         [CAP]    = "008519",
-        [EMBLEM] = "ffffff",
+        [EMBLEM] = "008519",
     },
 }
 
@@ -350,6 +355,49 @@ local PALETTES_FAKE_LUIGI =  {
         [CAP]    = "008519",
         [EMBLEM] = "008519",
     },
+}
+
+local PALETTES_OLD_LUIGI =  {
+    {
+        name = "Default",
+        [PANTS]  = "1A2055",
+        [SHIRT]  = "108C00",
+        [GLOVES] = "e1ffe1",
+        [SHOES]  = "4B1D09",
+        [HAIR]   = "571714",
+        [SKIN]   = "ff966a",
+        [CAP]    = "108C00",
+        [EMBLEM] = "ffffff",
+    },
+    {
+        name = "Classic",
+        [PANTS]  = "0000ff",
+        [SHIRT]  = "008C00",
+        [GLOVES] = "ffffff",
+        [SHOES]  = "501607",
+        [HAIR]   = "730600",
+        [SKIN]   = "fec179",
+        [CAP]    = "008C00",
+        [EMBLEM] = "ffffff",
+    },
+    {
+        name = "Frenchie",
+        [PANTS]  = "371785",
+        [SHIRT]  = "008519",
+        [GLOVES] = "ffffff",
+        [SHOES]  = "721C0E",
+        [HAIR]   = "721C0E",
+        [SKIN]   = "FEC179",
+        [CAP]    = "008519",
+        [EMBLEM] = "ffffff",
+    },
+}
+
+local CAP_LUIGI = {
+    normal = smlua_model_util_get_id("jlui_minishroom_geo"),
+    wing = smlua_model_util_get_id("jlui_redstar_geo"),
+    metal = smlua_model_util_get_id("jlui_supershroom_geo"),
+    metalWing = smlua_model_util_get_id("jlui_redstar_geo"),
 }
 
 local ANIMS_J_MARIO = {
@@ -398,7 +446,8 @@ local ANIMS_J_LUIGI = {
     [CHAR_ANIM_MAX + 1000]                 = function(m, frame) m.marioObj.header.gfx.pos.y = m.pos.y + 50 return "test2" end,
     [CHAR_ANIM_MAX + 1002]              = function(m, frame) m.marioObj.header.gfx.pos.y = m.pos.y + 50 return "test2" end,
     [CHAR_ANIM_MAX + 1003] = "megamushroomgrowth_anim",
-    [CHAR_ANIM_MAX + 1004] = "JMAR_SINGLE_JUMP"
+    [CHAR_ANIM_MAX + 1004] = "JMAR_SINGLE_JUMP",
+    [CHAR_ANIM_MAX + 1005] = "JMAR_RUN"
 }
 local ANIMS_J_FAKE_LUIGI = {
     [_G.charSelect.CS_ANIM_MENU]            = "luigi_anim_cs_menu",
@@ -488,6 +537,7 @@ if _G.charSelectExists then
     CT_J_MARIO = _G.charSelect.character_add("Mario", {"Let's the go!!!"}, "JerThePear", {r = 255, g = 000, b = 000}, E_MODEL_J_MARIO, CT_MARIO, TEX_J_MARIO)
     CT_J_FAKE_LUIGI = _G.charSelect.character_add_costume(CT_J_MARIO, "Luigi?", {"Who dis jolly green feller..."}, "JerThePear", {r = 0, g = 255, b = 000}, E_MODEL_J_FAKE_LUIGI, CT_LUIGI, TEX_J_FAKE_LUIGI)
     CT_J_LUIGI = _G.charSelect.character_add("Luigi", {"Okie-ma-dokie!!!"}, "JerThePear", {r = 0, g = 255, b = 000}, E_MODEL_J_LUIGI, CT_LUIGI, TEX_J_LUIGI)
+    CT_J_FAKE_LUIGI = _G.charSelect.character_add_costume(CT_J_LUIGI, "Luigi (OLD)", {"Who dis jolly green feller..."}, "JerThePear", {r = 0, g = 255, b = 000}, E_MODEL_J_OLD_LUIGI, CT_LUIGI, TEX_J_OLD_LUIGI)
 end
 
 local CSloaded = false
@@ -501,12 +551,17 @@ local function on_character_select_load()
     for i = 1, #PALETTES_LUIGI do
         _G.charSelect.character_add_palette_preset(E_MODEL_J_LUIGI, PALETTES_LUIGI[i], PALETTES_LUIGI[i].name)
 	end
+    for i = 1, #PALETTES_LUIGI do
+        _G.charSelect.character_add_palette_preset(E_MODEL_J_OLD_LUIGI, PALETTES_OLD_LUIGI[i], PALETTES_OLD_LUIGI[i].name)
+	end
     _G.charSelect.character_add_voice(              E_MODEL_J_MARIO, VOICETABLE_J_MARIO_SM63)
     _G.charSelect.character_add_animations(         E_MODEL_J_MARIO, ANIMS_J_MARIO, EYES_J_MARIO, HANDS_J_MARIO)
     _G.charSelect.character_add_health_meter(       CT_J_MARIO, HEALTH_METER_MARIO)
     _G.charSelect.character_add_celebration_star(   E_MODEL_J_LUIGI, E_MODEL_GREEN_STAR, TEX_GREEN_STAR)
     _G.charSelect.character_add_voice(              E_MODEL_J_LUIGI, VOICETABLE_J_LUIGI_SM63)
+    _G.charSelect.character_add_voice(              E_MODEL_J_OLD_LUIGI, VOICETABLE_J_LUIGI_SM63)
     _G.charSelect.character_add_animations(         E_MODEL_J_LUIGI, ANIMS_J_LUIGI, EYES_J_MARIO, HANDS_J_MARIO)
+    _G.charSelect.character_add_animations(         E_MODEL_J_OLD_LUIGI, ANIMS_J_LUIGI, EYES_J_MARIO, HANDS_J_MARIO)
     _G.charSelect.character_add_health_meter(       CT_J_LUIGI, HEALTH_METER_LUIGI)
     _G.charSelect.character_add_sound_replacement(CT_LUIGI, SOUND_MENU_COLLECT_RED_COIN, JLUI_POIN)
 
@@ -621,9 +676,17 @@ hook_behavior(id_bhvHidden1up, OBJ_LIST_LEVEL, false, nil, oneUpRemoveOneUp, "id
 hook_behavior(id_bhvHidden1upInPoleSpawner, OBJ_LIST_LEVEL, false, nil, oneUpModel, "id_bhvFluddBox")
 hook_behavior(id_bhvHidden1upInPoleSpawner, OBJ_LIST_LEVEL, false, nil, oneUpRemoveOneUp, "id_bhvFluddBox")
 
---hook_behavior(id_bhvRedCoin, OBJ_LIST_LEVEL, false, nil, poinModel, "id_bhvPurpleCoin")
 _G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvRedCoin, E_MODEL_PURPLE_COIN)
+_G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvBlueCoinJumping, E_MODEL_GREEN_COIN)
+_G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvBlueCoinSliding, E_MODEL_GREEN_COIN)
+_G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvBlueCoinNumber, E_MODEL_GREEN_COIN)
+_G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvHiddenBlueCoin, E_MODEL_GREEN_COIN)
+_G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvHiddenBlueCoin, E_MODEL_GREEN_COIN)
+_G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvMrIBlueCoin, E_MODEL_GREEN_COIN)
 
+_G.charSelect.character_add_sequence_replacement(CT_J_LUIGI, SEQ_EVENT_METAL_CAP, JLUI_SHROOM_MUSIC)
+_G.charSelect.character_add_caps(E_MODEL_J_LUIGI, CAP_LUIGI)
+_G.charSelect.character_add_caps(E_MODEL_J_MARIO, CAP_LUIGI)
 
 hook_event(HOOK_ON_MODS_LOADED, on_character_select_load)
 hook_event(HOOK_CHARACTER_SOUND, on_character_sound)

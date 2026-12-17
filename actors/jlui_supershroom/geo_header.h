@@ -1,0 +1,14 @@
+extern const GeoLayout jlui_supershroom_geo[];
+extern Lights1 jlui_supershroom_Face_lights;
+extern Lights1 jlui_supershroom_Red_Shroom_lights;
+extern u8 jlui_supershroom_eyes_rgba16[];
+extern u8 jlui_supershroom_shroom_red_rgba16[];
+extern Vtx jlui_supershroom_DL_mesh_layer_1_vtx_0[22];
+extern Gfx jlui_supershroom_DL_mesh_layer_1_tri_0[];
+extern Vtx jlui_supershroom_DL_mesh_layer_1_vtx_1[83];
+extern Gfx jlui_supershroom_DL_mesh_layer_1_tri_1[];
+extern Gfx mat_jlui_supershroom_Face[];
+extern Gfx mat_revert_jlui_supershroom_Face[];
+extern Gfx mat_jlui_supershroom_Red_Shroom[];
+extern Gfx mat_revert_jlui_supershroom_Red_Shroom[];
+extern Gfx jlui_supershroom_DL_mesh_layer_1[];
