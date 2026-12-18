@@ -2,9 +2,12 @@ ACT_MEGA_LUIGI_TRANSFORM = allocate_mario_action(ACT_FLAG_STATIONARY)
 ACT_MEGA_LUIGI_TRANSFORM_MID_AIR = allocate_mario_action(ACT_FLAG_AIR | ACT_GROUP_AIRBORNE)
 ACT_MEGA_JUMP = allocate_mario_action(ACT_FLAG_MOVING | ACT_FLAG_ATTACKING | ACT_FLAG_AIR | ACT_FLAG_CONTROL_JUMP_HEIGHT | ACT_GROUP_AIRBORNE)
 ACT_MEGA_WALK = allocate_mario_action(ACT_GROUP_MOVING | ACT_FLAG_ALLOW_FIRST_PERSON | ACT_FLAG_MOVING | ACT_FLAG_CUSTOM_ACTION)
+ACT_MINI_LUIGI_TRANSFORM = allocate_mario_action(ACT_FLAG_STATIONARY)
+ACT_MINI_LUIGI_TRANSFORM_MID_AIR = allocate_mario_action(ACT_FLAG_AIR | ACT_GROUP_AIRBORNE)
 local LUIGI_GROWTH_ANIM = CHAR_ANIM_MAX + 1003
 
 local LUIGI_GROWTH = audio_sample_load("JLUI_SHROOMGROW.ogg")
+local LUIGI_SHRINK = audio_sample_load("JLUI_SHROOMSHRINK.ogg")
 
 function act_mega_luigi_transform(m)
 
@@ -74,6 +77,48 @@ end
 hook_mario_action(ACT_MEGA_JUMP, act_mega_jump)
 
 
+local function s16(x)
+    x = (math.floor(x) & 0xFFFF)
+    if x >= 32768 then return x - 65536 end
+    return x
+end
+
+local function mega_tilt_body_walking(m, startYaw)
+    local startYaw = m.faceAngle.y
+    local val0C = m.marioBodyState;
+    local animID = m.marioObj.header.gfx.animInfo.animID;
+
+    if (animID == get_character_anim(m, CHAR_ANIM_MAX + 1005) or animID == get_character_anim(m, CHAR_ANIM_MAX + 1005)) then
+        local dYaw = m.faceAngle.y - startYaw;
+        --! (Speed Crash) These casts can cause a crash if (dYaw * forwardVel / 12) or
+        --! (forwardVel * 170) exceed or equal 2^31.
+        local val02 = -1*s16(dYaw * m.forwardVel / 12.0);
+        local val00 = s16(m.forwardVel * 170.0);
+
+        if (val02 > 0x1555) then
+            val02 = 0x1555;
+        end
+        if (val02 < -0x1555) then
+            val02 = -0x1555;
+        end
+
+        if (val00 > 0x1555) then
+            val00 = 0x1555;
+        end
+        if (val00 < 0) then
+            val00 = 0;
+        end
+
+        val0C.torsoAngle.z = approach_s32(val0C.torsoAngle.z, val02, 0x400, 0x400);
+        val0C.torsoAngle.x = approach_s32(val0C.torsoAngle.x, val00, 0x400, 0x400);
+    else 
+        val0C.torsoAngle.z = 0;
+        val0C.torsoAngle.x = 0;
+    end
+end
+
+hook_event(HOOK_ON_SET_MARIO_ACTION, mega_tilt_body_walking)
+
 local isInMegaWalk = {}
 for i = 0, (MAX_PLAYERS - 1) do
     isInMegaWalk[i] = false
@@ -137,7 +182,7 @@ function act_mega_walk(m)
     end
 
     check_ledge_climb_down(m)
-    tilt_body_walking(m, startYaw)
+    mega_tilt_body_walking(m, startYaw)
     m.marioBodyState.allowPartRotation = 1
     m.actionTimer = m.actionTimer + 1
     return 0
@@ -270,3 +315,47 @@ function act_mega_ground_pound(m)
 end
 
 hook_mario_action(ACT_MEGA_GROUND_POUND, act_mega_ground_pound, INT_GROUND_POUND)
+
+
+
+-- The two actions for the mini Mushroom, since the mini shroom will use the default moveset with lower gravity and instant-kill.
+
+function act_mini_luigi_transform(m)
+
+    local e = gExtraStates[m.playerIndex]
+
+    if m.actionState == 0 then
+        set_mario_animation(m, CHAR_ANIM_FIRST_PERSON)
+        m.actionState = 1
+    end
+
+    if m.actionTimer == 37 then
+        set_mario_action(m, ACT_IDLE, 0)
+        e.luigiMini = 1
+    end
+
+    if m.actionTimer == 3 then
+        audio_sample_play(LUIGI_SHRINK, m.pos, 1)
+    end
+
+    if m.actionTimer == 37 then
+        m.particleFlags = m.particleFlags | PARTICLE_MIST_CIRCLE
+    end
+
+    m.actionTimer = m.actionTimer + 1
+    return 0
+end
+
+hook_mario_action(ACT_MINI_LUIGI_TRANSFORM, act_mini_luigi_transform)
+
+function act_mini_luigi_transform_mid_air(m)
+
+    animation = set_mario_animation(m, CHAR_ANIM_GENERAL_FALL)
+
+    common_air_action_step(m, ACT_MINI_LUIGI_TRANSFORM, animation, AIR_STEP_CHECK_LEDGE_GRAB)
+
+    m.peakHeight = m.pos.y
+    return false
+end
+
+hook_mario_action(ACT_MINI_LUIGI_TRANSFORM_MID_AIR, act_mini_luigi_transform_mid_air)

@@ -33,9 +33,12 @@ local TEX_J_LUIGI_GRAFFITTI =     get_texture_info("char_select_graffiti_luigi")
 local TEX_J_FAKE_LUIGI_GRAFFITTI =    get_texture_info("jmar_luigi_grafitti")
 
 local JLUI_POIN = audio_sample_load("JL_POIN.ogg")
-local JLUI_SHROOM_MUSIC     = audio_stream_load("JLUI_SUPER_MUSHROOM_MUSIC.ogg")
-audio_stream_set_loop_points(JLUI_SHROOM_MUSIC, 76046, 444099)
-audio_stream_set_looping(JLUI_SHROOM_MUSIC, true)
+local JLUI_SUPERSHROOM_MUSIC     = audio_stream_load("JLUI_SUPER_MUSHROOM_MUSIC.ogg")
+audio_stream_set_loop_points(JLUI_SUPERSHROOM_MUSIC, 76046, 444099)
+audio_stream_set_looping(JLUI_SUPERSHROOM_MUSIC, true)
+local JLUI_MINISHROOM_MUSIC     = audio_stream_load("JLUI_MINI_MUSHROOM_MUSIC.ogg")
+audio_stream_set_loop_points(JLUI_MINISHROOM_MUSIC, 46002, 416781)
+audio_stream_set_looping(JLUI_MINISHROOM_MUSIC, true)
 
 local VOICETABLE_J_MARIO_SM63 = {
     [CHAR_SOUND_YAH_WAH_HOO] = {"JM_YAH.ogg", "JM_WAH.ogg", "JM_HOO2.ogg"},
@@ -393,6 +396,13 @@ local PALETTES_OLD_LUIGI =  {
     },
 }
 
+local CAP_MARIO = {
+    normal = E_MODEL_MARIOS_CAP,
+    wing = E_MODEL_MARIOS_WING_CAP,
+    metal = E_MODEL_MARIOS_METAL_CAP,
+    metalWing = E_MODEL_MARIOS_WINGED_METAL_CAP
+}
+
 local CAP_LUIGI = {
     normal = smlua_model_util_get_id("jlui_minishroom_geo"),
     wing = smlua_model_util_get_id("jlui_redstar_geo"),
@@ -572,7 +582,8 @@ local function on_character_select_load()
     --_G.charSelect.character_add_celebration_star(   E_MODEL_J_LUIGI, E_MODEL_SHINE_SPRITE, TEX_SHINE_SPRITE)
     charSelect.character_set_category(CT_J_MARIO, "Jer's Universe")
     charSelect.character_set_category(CT_J_LUIGI, "Jer's Universe")
-    --_G.charSelect.character_add_caps(               E_MODEL_J_MARIO, CAP_J_MARIO)
+    _G.charSelect.character_add_caps(E_MODEL_J_MARIO, CAP_MARIO)
+    _G.charSelect.character_add_caps(E_MODEL_J_LUIGI, CAP_LUIGI)
 
     CSloaded = true
 end
@@ -684,9 +695,8 @@ _G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvHiddenBlueCoin, 
 _G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvHiddenBlueCoin, E_MODEL_GREEN_COIN)
 _G.charSelect.character_add_model_replacement(CT_J_LUIGI, id_bhvMrIBlueCoin, E_MODEL_GREEN_COIN)
 
-_G.charSelect.character_add_sequence_replacement(CT_J_LUIGI, SEQ_EVENT_METAL_CAP, JLUI_SHROOM_MUSIC)
-_G.charSelect.character_add_caps(E_MODEL_J_LUIGI, CAP_LUIGI)
-_G.charSelect.character_add_caps(E_MODEL_J_MARIO, CAP_LUIGI)
+_G.charSelect.character_add_sequence_replacement(CT_J_LUIGI, SEQ_EVENT_METAL_CAP, JLUI_SUPERSHROOM_MUSIC)
+_G.charSelect.character_add_sequence_replacement(CT_J_LUIGI, SEQ_EVENT_POWERUP, JLUI_MINISHROOM_MUSIC)
 
 hook_event(HOOK_ON_MODS_LOADED, on_character_select_load)
 hook_event(HOOK_CHARACTER_SOUND, on_character_sound)

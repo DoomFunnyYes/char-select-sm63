@@ -31,8 +31,9 @@ for i = 0, MAX_PLAYERS - 1 do
     e.prevLives = 0
     e.brake = 0
     e.luigiMega = 0
+    e.luigiMini = 0
     e.luigiShroomTimer = 0
-    e.shrinkTimer = 0
+    e.lerpTimer = 0
 end
 
 local costume = charSelect.character_get_current_costume()
@@ -59,7 +60,14 @@ local function crusher_effect_loop(o)
 end
 
 local function crusher_effect_init(o)
-    obj_scale(o, 0.2)
+
+    local e = gExtraStates[0]
+
+    if e.luigiMini ~= 1 then
+        obj_scale(o, 0.2)
+    else
+        obj_scale(o, 0.1)
+    end
     o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE
     crusher_effect_loop(o)
 end
@@ -999,7 +1007,13 @@ local function update_bro_scale(m, e, broType)
     local scale = 1
     local frame = 0
 
-        if (m.action == ACT_MEGA_LUIGI_TRANSFORM) and (m.actionTimer >= 40) then
+        if m.action == ACT_SQUISHED then
+            e.gfxScale.y = 0.5
+        elseif (m.action == ACT_MEGA_LUIGI_TRANSFORM_MID_AIR) or (m.action == ACT_MINI_LUIGI_TRANSFORM_MID_AIR) then
+            e.gfxScale.y = 1
+            e.gfxScale.x = 1
+            e.gfxScale.z = 1
+        elseif (m.action == ACT_MEGA_LUIGI_TRANSFORM) and (m.actionTimer >= 40) then
             e.gfxScale.y = math.lerp(e.gfxScale.y, 2, 0.5)
             e.gfxScale.x = math.lerp(e.gfxScale.x, 2, 0.1)
             e.gfxScale.z = math.lerp(e.gfxScale.z, 2, 0.1)
@@ -1011,8 +1025,43 @@ local function update_bro_scale(m, e, broType)
             e.gfxScale.y = math.lerp(e.gfxScale.y, 2.5, 0.1)
         elseif e.luigiMega == 1 then
             e.gfxScale.y = 2
-            scale = 1
-        elseif e.luigiMega == 0 and e.shrinkTimer > 0 then
+            e.gfxScale.x = 2
+            e.gfxScale.z = 2
+        elseif (m.action == ACT_MINI_LUIGI_TRANSFORM) then
+            if (m.actionTimer <= 4 and m.actionTimer < 8) then
+                e.gfxScale.y = math.lerp(e.gfxScale.y, 0.8, 0.75)
+                e.gfxScale.x = math.lerp(e.gfxScale.x, 0.8, 0.75)
+                e.gfxScale.z = math.lerp(e.gfxScale.z, 0.8, 0.75)
+            elseif (m.actionTimer <= 8 and m.actionTimer < 12) then
+                e.gfxScale.y = math.lerp(e.gfxScale.y, 0.9, 0.75)
+                e.gfxScale.x = math.lerp(e.gfxScale.x, 0.9, 0.75)
+                e.gfxScale.z = math.lerp(e.gfxScale.z, 0.9, 0.75)
+            elseif (m.actionTimer <= 12 and m.actionTimer < 16) then
+                e.gfxScale.y = math.lerp(e.gfxScale.y, 0.7, 0.75)
+                e.gfxScale.x = math.lerp(e.gfxScale.x, 0.7, 0.75)
+                e.gfxScale.z = math.lerp(e.gfxScale.z, 0.7, 0.75)
+            elseif (m.actionTimer <= 16 and m.actionTimer < 20) then
+                e.gfxScale.y = math.lerp(e.gfxScale.y, 0.8, 0.75)
+                e.gfxScale.x = math.lerp(e.gfxScale.x, 0.8, 0.75)
+                e.gfxScale.z = math.lerp(e.gfxScale.z, 0.8, 0.75)
+            elseif (m.actionTimer <= 20 and m.actionTimer < 24) then
+                e.gfxScale.y = math.lerp(e.gfxScale.y, 0.6, 0.75)
+                e.gfxScale.x = math.lerp(e.gfxScale.x, 0.6, 0.75)
+                e.gfxScale.z = math.lerp(e.gfxScale.z, 0.6, 0.75)
+            elseif (m.actionTimer <= 24 and m.actionTimer < 28) then
+                e.gfxScale.y = math.lerp(e.gfxScale.y, 0.7, 0.75)
+                e.gfxScale.x = math.lerp(e.gfxScale.x, 0.7, 0.75)
+                e.gfxScale.z = math.lerp(e.gfxScale.z, 0.7, 0.75)
+            elseif (m.actionTimer >= 28) then
+                e.gfxScale.y = math.lerp(e.gfxScale.y, 0.5, 0.75)
+                e.gfxScale.x = math.lerp(e.gfxScale.x, 0.5, 0.75)
+                e.gfxScale.z = math.lerp(e.gfxScale.z, 0.5, 0.75)
+            end
+        elseif e.luigiMini == 1 then
+            e.gfxScale.y = 0.5
+            e.gfxScale.x = 0.5
+            e.gfxScale.z = 0.5
+        elseif (e.luigiMega == 0 and e.luigiMini == 0) and e.lerpTimer > 0 then
             e.gfxScale.y = math.lerp(e.gfxScale.y, 1, 0.2)
             e.gfxScale.x = math.lerp(e.gfxScale.x, 1, 0.2)
             e.gfxScale.z = math.lerp(e.gfxScale.z, 1, 0.2)
@@ -1354,6 +1403,10 @@ local function mario_update(m)
     end
 
     update_bro_scale(m, e, charSelect.character_get_current_costume() == 1 and 0 or 2)
+
+    e.luigiMega = 0
+    e.luigiMini = 0
+    e.luigiShroomTimer = 0
     
 end
 
@@ -1391,7 +1444,7 @@ local function luigi_update(m)
             m.particleFlags = m.particleFlags | PARTICLE_DUST
         end
 
-        if m.marioObj.header.gfx.animInfo.animID == MARIO_ANIM_RUNNING then
+        if m.marioObj.header.gfx.animInfo.animID == MARIO_ANIM_RUNNING or m.marioObj.header.gfx.animInfo.animID == CHAR_ANIM_MAX + 1005 then
             m.marioBodyState.torsoAngle.z = 0
 
             local dYaw = convert_s16(m.faceAngle.y - m.intendedYaw)
@@ -1492,22 +1545,48 @@ local function luigi_update(m)
     -- luigi physics
 
     if e.luigiMega == 0 then
-        if m.vel.y < 0 then
-            m.vel.y = m.vel.y * 0.95
+        if m.vel.y < 0 and m.action ~= ACT_GROUND_POUND then
+            if e.luigiMini == 0 then
+                m.vel.y = m.vel.y * 0.95
+            else
+                m.vel.y = m.vel.y * 0.80
+            end
         end
     else
-        e.shrinkTimer = 50
+        e.lerpTimer = 50
+    end
+
+    if e.luigiMini ~= 0 then
+        e.lerpTimer = 50
     end
     
     if (m.flags & MARIO_METAL_CAP ~= 0) then
         m.marioBodyState.modelState = m.marioBodyState.modelState & ~MODEL_STATE_METAL
+        e.luigiMega = 1
+    end
+
+    if (m.flags & MARIO_VANISH_CAP ~= 0) then
+        m.marioBodyState.modelState = m.marioBodyState.modelState & ~MODEL_STATE_NOISE_ALPHA
+        e.luigiMini = 1
+    end
+
+    if e.luigiMini == 1 then
+        m.pos.y = m.pos.y
+        if m.action == ACT_WALKING then
+            smlua_anim_util_set_animation(m.marioObj, "JLUI_RUN_FAST")
+        end
+        if m.hurtCounter > 0 then
+            m.health = 0
+        end
+        
     end
 
     e.luigiShroomTimer = e.luigiShroomTimer - 1
-    e.shrinkTimer = e.shrinkTimer - 1
+    e.lerpTimer = e.lerpTimer - 1
 
     if m.capTimer == 0 then
         e.luigiMega = 0
+        e.luigiMini = 0
     end
 
     if (m.action == ACT_MEGA_WALK) and e.luigiMega ~= 1 then
@@ -1645,11 +1724,9 @@ local function luigi_before_set_action(m, act)
     elseif act == ACT_FLYING then
         m.marioObj.header.gfx.angle.y = m.faceAngle.y
     end
-    if act == ACT_SOFT_BONK and e.luigiMega ~= 1 then
+    if act == ACT_SOFT_BONK then
         m.faceAngle.y = m.faceAngle.y + 0x8000
         return ACT_127_WALL_SLIDE
-    elseif act == ACT_SOFT_BONK and e.luigiMega ~= 0 then
-        return ACT_BACKWARD_AIR_KB
     end
     if act == ACT_BRAKING or ACT_TURNING_AROUND then
         e.brake = m.forwardVel
@@ -1774,6 +1851,18 @@ local function luigi_interact(m, o, type)
             set_mario_action(m, ACT_MEGA_LUIGI_TRANSFORM_MID_AIR, 0)
         else
             set_mario_action(m, ACT_MEGA_LUIGI_TRANSFORM, 0)
+        end
+        return false
+    end
+    if _G.charSelect.character_get_current_number() == CT_J_LUIGI and type == INTERACT_CAP and get_mario_cap_flag(o) == MARIO_VANISH_CAP then
+        e.luigiShroomTimer = (30*34)
+        m.capTimer = e.luigiShroomTimer
+        m.flags = m.flags & ~MARIO_CAP_IN_HAND
+        m.flags = m.flags | MARIO_CAP_ON_HEAD
+        if m.pos.y > m.floorHeight then
+            set_mario_action(m, ACT_MINI_LUIGI_TRANSFORM_MID_AIR, 0)
+        else
+            set_mario_action(m, ACT_MINI_LUIGI_TRANSFORM, 0)
         end
         return false
     end
