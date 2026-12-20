@@ -312,8 +312,12 @@ local function act_63_spin_air(m)
     m.peakHeight = m.pos.y
     e.gfxY = e.gfxY + spin
     if m.actionTimer % 5 == 0 then
-        for i=0, m.actionTimer do
-            play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 8 - (i/12)*1.5)
+        if e.luigiMini == 1 then
+            play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 7)
+        else
+            for i=0, m.actionTimer do
+                play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 8 - (i/12)*1.5)
+            end
         end
 	end
     m.marioObj.header.gfx.angle.y = e.gfxY
@@ -476,8 +480,12 @@ local function act_63_spin_ground(m)
     e.gfxY = e.gfxY + 0x3000
     m.marioObj.header.gfx.angle.y = e.gfxY
     if m.actionTimer % 5 == 0 then
-		play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 1.5)
-        m.particleFlags = m.particleFlags | PARTICLE_MIST_CIRCLE
+        if e.luigiMini ~= 0 then
+            play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 4)
+        else
+            play_sound_with_freq_scale(SOUND_ACTION_TWIRL, m.marioObj.header.gfx.cameraToObject, 1.5)
+            m.particleFlags = m.particleFlags | PARTICLE_MIST_CIRCLE
+        end
 	end
     
     set_mario_animation(m, CHAR_ANIM_TWIRL)
@@ -803,8 +811,15 @@ end
 
 
 function act_127_wall_slide(m)
+
+    local e = gExtraStates[m.playerIndex]
+
     if (m.input & INPUT_A_PRESSED) ~= 0 then
+        if e.luigiMega ~= 0 then
+            m.vel.y = 16
+        else
         m.vel.y = 52.0
+        end
         return set_mario_action(m, ACT_WALL_KICK_AIR, 0)
     end
 
@@ -1008,7 +1023,11 @@ local function update_bro_scale(m, e, broType)
     local frame = 0
 
         if m.action == ACT_SQUISHED then
-            e.gfxScale.y = 0.5
+            if broType == 2 then
+                e.gfxScale.y = e.gfxScale.y * 0.5
+            else
+                e.gfxScale.y = 0.25
+            end
         elseif (m.action == ACT_MEGA_LUIGI_TRANSFORM_MID_AIR) or (m.action == ACT_MINI_LUIGI_TRANSFORM_MID_AIR) then
             e.gfxScale.y = 1
             e.gfxScale.x = 1
@@ -1545,7 +1564,7 @@ local function luigi_update(m)
     -- luigi physics
 
     if e.luigiMega == 0 then
-        if m.vel.y < 0 and m.action ~= ACT_GROUND_POUND then
+        if m.vel.y < 0 and (m.action ~= ACT_GROUND_POUND and m.action ~= ACT_63_SWIM_IDLE and m.action ~= ACT_63_SWIM_STROKE and m.action ~= ACT_MINI_LUIGI_TRANSFORM_MID_AIR and m.action ~= ACT_MEGA_LUIGI_TRANSFORM_MID_AIR) then
             if e.luigiMini == 0 then
                 m.vel.y = m.vel.y * 0.95
             else
@@ -1789,16 +1808,6 @@ function luigi_before_phys_step(m)
     local floorClass = mario_get_floor_class(m)
     local hScale = 1.0
     local vScale = 1.0
-
-    -- faster swimming
-    if (m.action & ACT_FLAG_SWIMMING) ~= 0 then
-        if m.action ~= ACT_BACKWARD_WATER_KB and m.action ~= ACT_FORWARD_WATER_KB then
-            hScale = hScale * 1.5
-            if m.action ~= ACT_WATER_PLUNGE then
-                vScale = vScale * 1.5
-            end
-        end
-    end
 
     -- slower holding item
     if m.heldObj ~= nil then

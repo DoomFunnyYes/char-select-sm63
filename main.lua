@@ -36,9 +36,12 @@ local JLUI_POIN = audio_sample_load("JL_POIN.ogg")
 local JLUI_SUPERSHROOM_MUSIC     = audio_stream_load("JLUI_SUPER_MUSHROOM_MUSIC.ogg")
 audio_stream_set_loop_points(JLUI_SUPERSHROOM_MUSIC, 76046, 444099)
 audio_stream_set_looping(JLUI_SUPERSHROOM_MUSIC, true)
-local JLUI_MINISHROOM_MUSIC     = audio_stream_load("JLUI_MINI_MUSHROOM_MUSIC.ogg")
-audio_stream_set_loop_points(JLUI_MINISHROOM_MUSIC, 46002, 416781)
-audio_stream_set_looping(JLUI_MINISHROOM_MUSIC, true)
+--local JLUI_MINISHROOM_MUSIC     = audio_stream_load("JLUI_MINI_MUSHROOM_MUSIC.ogg")
+--audio_stream_set_loop_points(JLUI_MINISHROOM_MUSIC, 46002, 416781)
+--audio_stream_set_looping(JLUI_MINISHROOM_MUSIC, true)
+
+local JLUI_MINISHROOM_MUSIC  =  smlua_audio_utils_allocate_sequence()
+smlua_audio_utils_replace_sequence(JLUI_MINISHROOM_MUSIC, 0x2a, 100, "smol_guy")
 
 local VOICETABLE_J_MARIO_SM63 = {
     [CHAR_SOUND_YAH_WAH_HOO] = {"JM_YAH.ogg", "JM_WAH.ogg", "JM_HOO2.ogg"},
@@ -457,7 +460,7 @@ local ANIMS_J_LUIGI = {
     [CHAR_ANIM_MAX + 1002]              = function(m, frame) m.marioObj.header.gfx.pos.y = m.pos.y + 50 return "test2" end,
     [CHAR_ANIM_MAX + 1003] = "megamushroomgrowth_anim",
     [CHAR_ANIM_MAX + 1004] = "JMAR_SINGLE_JUMP",
-    [CHAR_ANIM_MAX + 1005] = "JMAR_RUN"
+    [CHAR_ANIM_MAX + 1005] = "MEGA_RUN"
 }
 local ANIMS_J_FAKE_LUIGI = {
     [_G.charSelect.CS_ANIM_MENU]            = "luigi_anim_cs_menu",
@@ -535,6 +538,22 @@ local HEALTH_METER_LUIGI = {
         [8] = get_texture_info("jj-pie-8"),
     }
 }
+local HEALTH_METER_LUIGI_OLD = {
+    label = {
+        left  = get_texture_info("old_jlui_hud_health_left"),
+        right = get_texture_info("old_jlui_hud_health_right"),
+    },
+    pie = {
+        [1] = get_texture_info("jj-pie-1"),
+        [2] = get_texture_info("jj-pie-2"),
+        [3] = get_texture_info("jj-pie-3"),
+        [4] = get_texture_info("jj-pie-4"),
+        [5] = get_texture_info("jj-pie-5"),
+        [6] = get_texture_info("jj-pie-6"),
+        [7] = get_texture_info("jj-pie-7"),
+        [8] = get_texture_info("jj-pie-8"),
+    }
+}
 
 --local CAP_J_MARIO = {
 --    normal = smlua_model_util_get_id("cap_normal_geo"),
@@ -573,6 +592,7 @@ local function on_character_select_load()
     _G.charSelect.character_add_animations(         E_MODEL_J_LUIGI, ANIMS_J_LUIGI, EYES_J_MARIO, HANDS_J_MARIO)
     _G.charSelect.character_add_animations(         E_MODEL_J_OLD_LUIGI, ANIMS_J_LUIGI, EYES_J_MARIO, HANDS_J_MARIO)
     _G.charSelect.character_add_health_meter(       CT_J_LUIGI, HEALTH_METER_LUIGI)
+    _G.charSelect.character_add_costume_health_meter(       CT_J_LUIGI, 2, HEALTH_METER_LUIGI_OLD)
     _G.charSelect.character_add_sound_replacement(CT_LUIGI, SOUND_MENU_COLLECT_RED_COIN, JLUI_POIN)
 
     _G.charSelect.character_add_texture_replacement(CT_J_MARIO, "texture_hud_char_coin", TEX_OIN)

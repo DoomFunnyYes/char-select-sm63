@@ -64,12 +64,12 @@ function act_mega_jump(m)
         return set_mario_action(m, ACT_GROUND_POUND, 0)
     end
 
-    play_mario_sound(m, SOUND_ACTION_TERRAIN_JUMP, 0)
+    play_mario_sound(m, SOUND_OBJ_WATER_BOMB_BOUNCING, 0)
     common_air_action_step(m, ACT_JUMP_LAND, CHAR_ANIM_MAX + 1004, AIR_STEP_CHECK_LEDGE_GRAB | AIR_STEP_CHECK_HANG)
 
-    if m.forwardVel >= 25 then
+    --[[if m.forwardVel >= 25 then
         m.forwardVel = 25
-    end
+    end]]
 
     return false
 end
@@ -165,9 +165,9 @@ function act_mega_walk(m)
         set_mario_action(m, ACT_FREEFALL, 0)
         set_character_animation(m, CHAR_ANIM_GENERAL_FALL)
     elseif (stepResult == GROUND_STEP_NONE) then
-        set_character_anim_with_accel(m, CHAR_ANIM_MAX + 1005, 32768 * 4)
-        if (m.actionTimer % 18) == 0 then
-            play_sound(SOUND_OBJ_POUNDING_LOUD, m.marioObj.header.gfx.cameraToObject)
+        set_character_anim_with_accel(m, CHAR_ANIM_MAX + 1005, 32768 * 8)
+        if (m.actionTimer % 9) == 0 then
+            play_sound(SOUND_OBJ_POUNDING1, m.marioObj.header.gfx.cameraToObject)
         end
         if ((m.intendedMag - m.forwardVel) > 16.0) then
             set_mario_particle_flags(m, PARTICLE_DUST, 0);
@@ -177,9 +177,9 @@ function act_mega_walk(m)
         m.actionTimer = 0
     end
 
-    if m.forwardVel >= 25 then
+    --[[if m.forwardVel >= 25 then
         m.forwardVel = 25
-    end
+    end]]
 
     check_ledge_climb_down(m)
     mega_tilt_body_walking(m, startYaw)
@@ -285,7 +285,7 @@ function act_mega_ground_pound(m)
 			if (should_get_stuck_in_ground(m) ~= 0) then
 				queue_rumble_data_mario(m, 5, 80)
 			else
-                play_sound(SOUND_OBJ_POUNDING_LOUD, m.marioObj.header.gfx.cameraToObject) 
+                play_sound(SOUND_GENERAL_WALL_EXPLOSION, m.marioObj.header.gfx.cameraToObject) 
                 if (check_fall_damage(m, ACT_HARD_BACKWARD_GROUND_KB) ~= 1) then
                     set_mario_particle_flags(m, (PARTICLE_MIST_CIRCLE), 0)
                     set_mario_action(m, ACT_GROUND_POUND_LAND, 0)
@@ -295,7 +295,7 @@ function act_mega_ground_pound(m)
                 end
                 queue_rumble_data_mario(m, 0, 60)
             end
-            if (m.playerIndex == 0) then set_camera_shake_from_hit(SHAKE_GROUND_POUND) end
+            if (m.playerIndex == 0) then set_camera_shake_from_hit(SHAKE_ENV_BOWSER_JUMP) end
         elseif (stepResult == AIR_STEP_HIT_WALL) then
             if (gLevelValues.fixCollisionBugs and gLevelValues.fixCollisionBugsGroundPoundBonks) then
                 -- do nothing
